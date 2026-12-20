@@ -1,6 +1,7 @@
 # TODO & Current Quirks — Cubie A5E SD-Free Android 13 (2026-12-20)
 
-Status: SD-free boot is **verified working** (1 cold + 2 warm boots on R5, microSD removed).
+Status: SD-free boot is **verified working** (1 cold + 2 warm boots on [R5](releases/r5.md), microSD removed).
+See [`guides/verification-and-recovery.md`](guides/verification-and-recovery.md) for day-to-day workarounds and troubleshooting.
 The list below is everything still open, in priority order, plus every known quirk/leftover
 in the current image.
 
@@ -36,7 +37,7 @@ in the current image.
 - [ ] **Kernel module CRC compatibility is partial**: `boot_a.img` is the stock-ABI
   5.15.119 rebuild (`module_layout` CRC `0x0222dd63` exact, `vmlinux.symvers` `8a972542…`),
   but against stock modules only 59/72 ramdisk and 123/154 vendor_dlkm modules pass all
-  imported-symbol CRC checks (see `docs/research/23-stock-kernel-abi.md` §4). Failing sets
+  imported-symbol CRC checks (see [`research/deep-dives/23-stock-kernel-abi.md`](research/deep-dives/23-stock-kernel-abi.md) §4). Failing sets
   include USB HCD, clock (`ccu-sun55iw3*`), PMIC/pinctrl, `edp2`, camera sensors, HDMI/audio,
   and `aic8800_fdrv` (missing `aicbsp_*` symbols — manual `insmod` still matched
   `aic8800d80` and created `wlan0`). Rebuild the failing modules from public source with the

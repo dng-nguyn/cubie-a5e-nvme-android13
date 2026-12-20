@@ -1,7 +1,7 @@
 # Release Images — R5 (verified SD-free boot, 2026-12-20)
 
 This directory contains the drop-in production images for the verified SD-free SPI NOR →
-NVMe Android 13 boot.
+NVMe Android 13 boot. See [`../docs/releases/r5.md`](../docs/releases/r5.md) for release notes.
 
 ## Contents and hashes
 
@@ -20,7 +20,8 @@ SHA-256 `a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93`
 - Manifest: `manifest.json` (original R5 pack manifest; image path name inside it is
   `cubie-a5e-spinor-candidate.img` — this file is the same bytes).
 
-Flashing: see `../docs/BUILD-AND-FLASH-GUIDE.md` §5 (`spi_r5.py --prepare` / `--apply`).
+Flashing: see [`../docs/guides/flashing-and-installation.md`](../docs/guides/flashing-and-installation.md#step-5-flash-cubie-a5e-spinor-r5img-to-devmtd0) (`a5e_mtd_tool` for any starting chip state, or `spi_r5.py --prepare` / `--apply` for R4 → R5).
+Verification: see [`../docs/guides/verification-and-recovery.md`](../docs/guides/verification-and-recovery.md).
 Do not write it blindly with `dd`; the flasher boot checks the chip geometry and does a
 full-chip readback.
 
@@ -60,6 +61,6 @@ verification). Never touch `super` p11, `misc` p12, `metadata` p21, `media_data`
   preserved.
 - SD flasher card images (`boot_b-spinor-tool.img` `81534b1b…`,
   `vendor_boot_b-gen2-cldo1on-waitdrive-spinor.img` `807b6b28…`, slot-B bootstrap set) — see
-  `../docs/BUILD-AND-FLASH-GUIDE.md` §5 and `../scripts/build_spinor_tool_images.sh`.
+  [`../docs/guides/flashing-and-installation.md`](../docs/guides/flashing-and-installation.md#step-4-boot-into-the-microsd-slot-b-spi-flasher-environment) and `../scripts/build_spinor_tool_images.sh`.
 - Original SPI/NVMe backups (`spinor-live-backup-20261220.bin` factory erased,
   `nvme-slot-a-pre-20261220/` pre-write backups) — kept in the original project tree.

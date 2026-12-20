@@ -11,7 +11,7 @@ Source: `aw-u-boot-2018` at `bb3a8452e9af4e49c6acb1a8a3c04220acf85e05`, built wi
 
 | File | Purpose |
 |---|---|
-| `BUILD.md` | Exact rebuild commands and result |
+| [`uboot/R5/BUILD.md`](uboot/R5/BUILD.md) | Exact rebuild commands and result |
 | `changes-from-aw-prod.patch` | C changes relative to `/home/dinhcap/cubie/aw-prod`: NVMe legacy lookup in `blk_legacy.c`; DMA-aligned bounce buffer in `drivers/nvme/nvme.c`; AVB SHA-256 prints in `sunxi_avb.c`; `sha1_hash[65]` NUL fix in `sunxi_android_boot.c` |
 | `aw-prod-tracked.patch` | All tracked edits through this revision (for a clean checkout instead of `aw-prod` + `changes-from-aw-prod.patch`) |
 | `aw-prod-additions.tar.gz` | 8 new untracked source files (for a clean checkout) |
@@ -36,7 +36,7 @@ Key production config points:
 ## `uboot/R4/` — previous revision (history)
 
 R4 = R5 without the compression fix. Boots to `bootm` and fails with `Bad gzipped data`.
-Contains `BUILD.md`, `aw-prod.config`, `config.patch` (CE 3.0 / SHA-256 / CMD_GPT changes),
+See [`uboot/R4/BUILD.md`](uboot/R4/BUILD.md). Contains `aw-prod.config`, `config.patch` (CE 3.0 / SHA-256 / CMD_GPT changes),
 `clock.patch`, `changes-from-aw-prod.patch`, `validation.txt`, `SHA256SUMS`.
 
 ## `uboot/historical/` — earlier NVMe enablement patches
@@ -45,7 +45,7 @@ Contains `BUILD.md`, `aw-prod.config`, `config.patch` (CE 3.0 / SHA-256 / CMD_GP
   NVMe/GPT/AVB integration patches for `aw-u-boot-2018`.
 - `0003-diagnostic-nvme-from-sd.patch` — diagnostic only (do not use in production).
 - `0004-nvme-durability.patch` — NVMe Flush/durability additions.
-- `nvme_blk.c`, `README.md`, `uboot-board-min.dts` — supporting files and the earlier
+- `nvme_blk.c`, [`uboot/historical/README.md`](uboot/historical/README.md), `uboot-board-min.dts` — supporting files and the earlier
   `board-min` DTS (superseded by `uboot/R5/uboot-board.dts`; `board-min` omitted SPI0 and
   caused the first SD-free cold-boot failure).
 
@@ -53,7 +53,7 @@ Contains `BUILD.md`, `aw-prod.config`, `config.patch` (CE 3.0 / SHA-256 / CMD_GP
 
 ## `android/` — Android 13 option-a-v2 patch set
 
-`README.md` (from the original project) describes the full Option A v2 design: software
+[`android/README.md`](android/README.md) (from the original project) describes the full Option A v2 design: software
 KeyMint/Gatekeeper, FBE + metadata encryption, AVB retained, NVMe system/data.
 
 Top-level patches and target repos:
@@ -105,4 +105,5 @@ Top-level patches and target repos:
 The production kernel itself is prebuilt in `release/nvme-slot-a/boot_a.img`
 (`boot_b-msiack.img`). Diagnostic kernels (v9 AER/DC2, v10 trace, v11 rootcause) were built
 from `/home/dinhcap/cubie/stock/linux-5.15` with clang-r450784d; see
-`docs/research/23-stock-kernel-abi.md` and the build scripts in `scripts/`.
+[`../docs/research/deep-dives/23-stock-kernel-abi.md`](../docs/research/deep-dives/23-stock-kernel-abi.md),
+[`../docs/guides/building-from-source.md`](../docs/guides/building-from-source.md), and the build scripts in [`../scripts/README.md`](../scripts/README.md).

@@ -4,10 +4,24 @@ Complete, self-contained release package for booting **Android 13 from the Samsu
 NVMe SSD with no microSD card installed** on the Radxa Cubie A5E (Allwinner A527 /
 `sun55iw3p1`).
 
-Release date: 2026-12-20
-Status: **SD-free boot verified** (1 cold boot + 2 warm reboots, `sys.boot_completed=1`,
-no `mmcblk` devices). See "Known quirks / remaining work" below before treating this as a
-fully finished product image.
+**Release:** **R5** (2026-12-20) — **SD-free boot verified on hardware** (1 cold boot + 2 warm reboots, `sys.boot_completed=1`, zero `mmcblk*`). See [`docs/TODO-AND-QUIRKS.md`](docs/TODO-AND-QUIRKS.md) before treating this as a production-hardened image.
+
+---
+
+## Documentation
+
+Start at the **[Documentation Hub](docs/README.md)**, or jump straight to what you need:
+
+| Guide / Index | What it covers |
+|---|---|
+| [`docs/guides/architecture.md`](docs/guides/architecture.md) | Boot chain, SPI NOR & NVMe layouts, R1–R5 fixes, and verified vs open status |
+| [`docs/guides/flashing-and-installation.md`](docs/guides/flashing-and-installation.md) | Step-by-step installation, safety guardrails, and SPI NOR flashing |
+| [`docs/guides/verification-and-recovery.md`](docs/guides/verification-and-recovery.md) | Cold/warm boot checks, R5 workarounds, troubleshooting table, and recovery |
+| [`docs/guides/building-from-source.md`](docs/guides/building-from-source.md) | Rebuilding U-Boot R5, SPI image, `preinit_waitdrive`, DTBs, `vbmeta_a`, and `a5e_mtd_tool` |
+| [`docs/guides/porting-to-newer-android.md`](docs/guides/porting-to-newer-android.md) | What carries over, simplifies, or requires porting on newer kernels/Android |
+| [`docs/releases/r5.md`](docs/releases/r5.md) | R5 release notes ([release index](docs/releases/README.md)) |
+| [`docs/TODO-AND-QUIRKS.md`](docs/TODO-AND-QUIRKS.md) | Known quirks, bring-up warnings, and prioritized TODO roadmap |
+| [`docs/research/README.md`](docs/research/README.md) | Research archive: bring-up reports, handoffs, deep dives, findings, and audits |
 
 ---
 
@@ -21,16 +35,22 @@ fully finished product image.
 - Boot animation done in ~17.7–19.4 s; clean boots showed **no CFS** in the three R5 test boots.
 - Boot-only 2 s NVMe timeout workaround remains in place if the PM9B1 first-read PCIe Completion Timeout (CFS) appears.
 
-Verified logs: `release/logs/uart-sd-free-coldboot-r5-20261220.txt` (cold boot),
-`release/logs/uart-sd-free-warmreboot-r5-20261220.txt`,
-`release/logs/uart-sd-free-warmreboot2-r5-20261220.txt` (warm reboots),
-`release/logs/uart-sd-free-coldboot-r4-20261220.txt` (R4 failure for reference).
+Verified logs: [`release/logs/uart-sd-free-coldboot-r5-20261220.txt`](release/logs/uart-sd-free-coldboot-r5-20261220.txt) (cold boot), [`release/logs/uart-sd-free-warmreboot-r5-20261220.txt`](release/logs/uart-sd-free-warmreboot-r5-20261220.txt), [`release/logs/uart-sd-free-warmreboot2-r5-20261220.txt`](release/logs/uart-sd-free-warmreboot2-r5-20261220.txt) (warm reboots), and [`release/logs/uart-sd-free-coldboot-r4-20261220.txt`](release/logs/uart-sd-free-coldboot-r4-20261220.txt) (R4 failure reference).
 
 ---
 
-## Release images
+## Quick start
 
-All in `release/`:
+1. Verify the release checksums in [`release/SHA256SUMS`](release/SHA256SUMS).
+2. If starting from a fresh or un-updated NVMe slot A, write the 5 slot-A images using [`scripts/nvme_slot_a_writer.py`](scripts/nvme_slot_a_writer.py) (preserves `super`, `metadata`, `media_data`, `userdata`) — see [`docs/guides/flashing-and-installation.md`](docs/guides/flashing-and-installation.md#step-3-write-the-5-nvme-slot-a-partitions-only-if-needed).
+3. Flash `release/spi/cubie-a5e-spinor-r5.img` (`a9811f14…`) via the microSD slot-B flasher boot — see [`docs/guides/flashing-and-installation.md`](docs/guides/flashing-and-installation.md#step-5-flash-cubie-a5e-spinor-r5img-to-devmtd0).
+4. Power off, physically remove the microSD card, power on, and verify using [`docs/guides/verification-and-recovery.md`](docs/guides/verification-and-recovery.md).
+
+---
+
+## Verified R5 release images
+
+All files are in [`release/`](release/README.md) (checksums in [`release/SHA256SUMS`](release/SHA256SUMS)):
 
 | Path | Size | SHA-256 |
 |---|---:|---|
@@ -41,110 +61,56 @@ All in `release/`:
 | `release/nvme-slot-a/init_boot_a.img` | 8,388,608 | `5fc54f96cecf7a1a39ff7688bf6b090acbdd39cc58ed99a3ba18c7e9e1ee3562` |
 | `release/nvme-slot-a/vbmeta_a.img` | 131,072 | `dc8d4d5b56abdc9a242971ea13ca8b1b6b7cafc127d24c3783a9143de21e2c54` |
 
-`release/SHA256SUMS` lists all release files. `release/README.md` explains installation.
+The SPI image is the **R5** build: R4 (SPI0 50 MHz + `board-radxa` DTB + NVMe lookup + CE 3.0 + aligned DMA + `vbmeta` buffer fix) plus `CONFIG_SUNXI_COMP_NONE=y` so U-Boot boots the raw arm64 `Image` instead of trying to gunzip it.
 
-The SPI image is the **R5** build: R4 (SPI0 50 MHz + board-radxa DTB + NVMe lookup + CE 3.0
-+ aligned DMA + vbmeta buffer fix) plus `CONFIG_SUNXI_COMP_NONE=y` so U-Boot boots the raw
-ARM64 `Image` instead of trying to gunzip it.
-
-**Not included in release/**: the Android `super` (system/vendor/product/vendor_dlkm) and
-userdata partitions — they live on the NVMe SSD and must be preserved; the SD flasher images
-for the recovery card are described in `docs/BUILD-AND-FLASH-GUIDE.md`.
+**Not included in `release/`:** Android `super` (`system`/`vendor`/`product`/`vendor_dlkm`) and `userdata` live on the NVMe SSD and must be preserved.
 
 ---
 
-## Folder layout
+## Repository layout
 
-```
-README.md                          this file
+```text
+README.md                 Project overview and quick links
 docs/
-  BUILD-AND-FLASH-GUIDE.md         complete step-by-step build, pack, flash and verify guide
-  TODO-AND-QUIRKS.md               remaining work and all current quirks
-  HANDOFF-20261220-SD-FREE-BOOT-SUCCESS.md   latest implementer handoff
-  REPORT-20261220-NVME-BOOT-FINDINGS.md      full NVMe/CFS/AER findings report
-  HANDOFF-*.md, ALL-FINDINGS.md, STATUS-UPDATE.md, PHASE*.md, research/, findings/, codex-audit/
+  README.md               Documentation hub
+  TODO-AND-QUIRKS.md      Known quirks and prioritized roadmap
+  guides/                 How-to guides (architecture, flashing, building, verifying, porting)
+  releases/               Release notes (R5)
+  research/               Archived bring-up research (reports, handoffs, deep-dives, findings, audits)
 patches/
-  README.md                        patch index
-  uboot/R5/                        production U-Boot source patch set, config, DTS, binaries, hashes
-  uboot/R4/                        previous revision (for history)
-  uboot/historical/                earlier U-Boot NVMe patches and README
-  android/                         Android option-a-v2 patches, preinit wrapper source, kernel diag patches
-scripts/                           build, pack, flash, verify and recovery scripts + a5e_mtd_tool
+  README.md               Patch index
+  uboot/R5/               Production U-Boot source delta, config, DTS, binaries, hashes
+  uboot/R4/               Previous revision (history)
+  uboot/historical/       Earlier U-Boot NVMe patches
+  android/                Android option-a-v2 patches, preinit wrapper source, kernel diag patches
+scripts/
+  README.md               Build, pack, flash, capture, and recovery scripts + a5e_mtd_tool
 release/
-  spi/                             production 16 MiB SPI NOR image (R5) + manifest/validation
-  nvme-slot-a/                     production NVMe slot-A boot/env/vbmeta images
-  logs/                            key UART boot logs
+  README.md               Release asset overview
+  SHA256SUMS              SHA-256 manifest for all release/ files
+  spi/                    Production 16 MiB SPI NOR image (R5) + manifest/validation
+  nvme-slot-a/            Production NVMe slot-A boot/env/vbmeta images
+  logs/                   Key UART boot logs
 ```
 
 ---
 
-## Quick start
+## Known quirks & safety constraints
 
-If the board already has Android 13 on the PM9B1 NVMe and you only need to flash the
-production SPI NOR image, follow `docs/BUILD-AND-FLASH-GUIDE.md` §5 (microSD flasher flow)
-using `release/spi/cubie-a5e-spinor-r5.img` (`a9811f14…`), then remove the microSD and
-power-cycle. If you are starting from a fresh NVMe, see §4 for writing the five slot-A
-partitions with `scripts/nvme_slot_a_writer.py` (preserve `super`, `metadata`, `media_data`,
-`userdata`; never reflash the whole disk).
+Full detail and priorities are in [`docs/TODO-AND-QUIRKS.md`](docs/TODO-AND-QUIRKS.md).
 
----
-
-## Known quirks / remaining work
-
-Full detail and priorities are in `docs/TODO-AND-QUIRKS.md`. Summary:
-
-- **CFS workaround still present**: PM9B1 first-read PCIe Completion Timeout can occur; the
-  wrapper sets a boot-only 2 s NVMe timeout and restores 30 s / 30000 ms after READY. Root
-  cause is unresolved (endpoint Completion Timeout, recovery-time CFS ~93 ms after admin
-  Identify, DC2=0). Do not add unconditional CFS-triggered resets.
-- **Ethernet ADB is not enabled by default**: eth0 gets `192.168.1.209`, but `up_eth0` fails
-  the SELinux domain transition; enable on COM7 with
-  `su 0 setprop service.adb.tcp.port 5555; su 0 setprop ctl.restart adbd`.
-- **SELinux is Permissive**, build is `userdebug` (`ro.debuggable=1`), `verifiedbootstate=orange`,
-  vbmeta is unsigned (`algorithm NONE`) relying on secure bit 0.
-- **Wi-Fi (`aic8800_fdrv`) is not auto-loaded**: the SDIO probe runs before the chip is
-  powered; `wireless_hwinfo` runs once at early-boot and finds no SDIO ID. Manual enable:
-  ```
-  su 0 sh -c 'echo 1 > /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state'
-  su 0 sh -c 'echo 1 > /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device'
-  su 0 insmod /vendor_dlkm/lib/modules/aic8800_fdrv.ko
-  ```
-  (Verified creates `wlan0`, MAC `20:f7:59:9b:56:48`; antenna is physically removed.)
-- **`sunxi_pd_test.ko` still exists** on the SSD `/vendor_dlkm` (excluded from the 59 modules
-  the wrapper loads, but not cleaned from the partition).
-- **Android boot warnings**: `bpfloader` fails `/system/etc/bpf/fuse_media.o` (`Operation
-  not permitted`), `keystore2 earlyBootEnded` error `-68`, missing
-  `IDisplayConfig/default`, missing sensor calibration/HDMI DDC/imx219; `/data` logs a benign
-  `mount_with_alternatives` skip before mounting F2FS on `dm-6`.
-- **Pending validation**: display/TFT, FBE, recovery, USB, thermal, Bluetooth, metadata/
-  media_data/userdata provisioning, vbmeta signing.
-- **U-Boot `CONFIG_CMD_GPT` is disabled** to fit the 524,288-byte item (1,505 bytes spare);
-  GPT read/slot selection/AVB stay compiled.
+- **PM9B1 CFS root cause unresolved:** boot-only 2 s NVMe timeout workaround + verified 30 s / 30000 ms runtime restore stay active in `preinit_waitdrive`. Do not add unconditional CFS-triggered reset loops.
+- **Ethernet ADB not enabled by default:** enable over UART via `su 0 setprop service.adb.tcp.port 5555; su 0 setprop ctl.restart adbd`.
+- **Wi-Fi (`aic8800_fdrv`) not auto-loaded:** see manual enable steps in [`docs/guides/verification-and-recovery.md`](docs/guides/verification-and-recovery.md#enable-wi-fi-aic8800_fdrv-not-auto-loaded-on-r5).
+- **Bring-up security state:** SELinux permissive, `userdebug`, `verifiedbootstate=orange`, unsigned `vbmeta_a` (`Algorithm: NONE`).
+- **U-Boot `CONFIG_CMD_GPT` disabled** to fit the 524,288 B TOC1 item (1,505 B spare).
+- **Preserve:** stock microSD `boot0` (`655a7d27…`), NVMe `super` (`p11`), `misc` (`p12`), `metadata` (`p21`), `media_data` (`p26`), `userdata` (`p28`), `nvme.max_host_mem_size_mb=0`, `regulator-always-on` on `axp2202-cldo1` (+ `dcdc4`/`cldo4`/`vmid`), `CONFIG_SUNXI_COMP_NONE=y`, and single owner of `COM7`/ADB at a time.
 
 ---
 
 ## Provenance / build environment
 
-- Original working tree: `C:\Users\Admin\Desktop\Cubie-A5E-NVMe` (not included in full; selected
-  docs/patches/scripts are copied here).
-- Build outputs: `C:\Users\Admin\Documents\Codex\2026-12-18\r\outputs\a5e-spi-r2\` (`r2`…`r5`).
-- WSL Debian build tree for R5: `/home/dinhcap/cubie/spi-r5.72th3k/aw-prod`.
-- U-Boot source: `aw-u-boot-2018` at `bb3a8452e9af4e49c6acb1a8a3c04220acf85e05`.
-- Toolchain: `arm-linux-gnueabi-gcc` 14.2.0-19, binutils 2.44.
-- Kernel: stock-ABI 5.15.119 rebuild (see `docs/research/23-stock-kernel-abi.md`); the
-  production kernel image is inside `boot_a.img` (`boot_b-msiack.img`).
-- Do not treat the diag kernel patches (`pm9b1-v9/10/11`) as production; the production
-  `vendor_boot_b`/`boot_b` pair is the `*-waitdrive.img` / `boot_b-msiack.img` above.
-
----
-
-## Safety constraints (preserve)
-
-- Never overwrite the stock microSD `boot0` (`655a7d27…`, 136 sectors).
-- Do not reflash the whole NVMe SSD or touch `super` (p11), `misc` (p12), `metadata` (p21),
-  `media_data` (p26), `userdata` (p28).
-- Keep `nvme.max_host_mem_size_mb=0`, `regulator-always-on` on `axp2202-cldo1` (+ dcdc4/cldo4/vmid),
-  and runtime timeout restoration (30 s / 30000 ms) with readback verification.
-- Do not use `pci=nomsi`; do not add unconditional CFS-triggered reset loops.
-- Keep `CONFIG_SUNXI_COMP_NONE=y` (or DETECT) in U-Boot for the raw arm64 `Image`.
-- Only one owner of COM7 / ADB at a time.
+- **U-Boot source:** `aw-u-boot-2018` at `bb3a8452e9af4e49c6acb1a8a3c04220acf85e05`
+- **Toolchain (U-Boot):** `arm-linux-gnueabi-gcc` 14.2.0-19, binutils 2.44
+- **Kernel:** stock-ABI 5.15.119 rebuild (see [`docs/research/deep-dives/23-stock-kernel-abi.md`](docs/research/deep-dives/23-stock-kernel-abi.md)); diagnostic kernel patches (`pm9b1-v9`/`v10`/`v11`) are **not** production.
+- **Maintainer build tree:** WSL Debian (`/home/dinhcap/cubie/spi-r5.72th3k/aw-prod`) and Windows host workspace.
