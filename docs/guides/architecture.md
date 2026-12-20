@@ -27,6 +27,7 @@ Linux 5.15.119 (stock-ABI rebuild) + preinit_waitdrive (/init)
   │  - loads 59 vendor modules (excludes sunxi_pd_test.ko)
   │  - waits for nvme0 live + super / metadata / userdata
   │  - restores & readback-verifies 30 s / 30000 ms runtime timeouts
+  │  - (R6) forks short-lived post_boot_helper (auto ADB TCP 5555 + AIC8800 power/SDIO scan)
   │  - execs Android /system/bin/init -> /init.android
   ▼
 Android 13 slot A from NVMe
@@ -85,7 +86,8 @@ Only these 5 slot-A partitions are written by this release:
 | **R2 → R3** | Automatic `boot_normal` reported `nvme 0 block device not found` even though manual `nvme` command worked | `blk_get_devnum_by_type()` lacked an NVMe branch | Added NVMe branch via `aw_blk_get_devnum_by_type()` in `drivers/block/blk_legacy.c` |
 | **R3 → R4** | `bootm` stalled indefinitely after `vbmeta SHA-256 start` | `CONFIG_SUNXI_CE_21` driver waited forever on A527 CE 3.0 hardware | Switched to `CONFIG_SUNXI_CE_30=y`, `CONFIG_SHA256=y`, `CONFIG_SUNXI_HASH_SOFTWARE=n`, disabled `CONFIG_CMD_GPT` to fit 524,288 B item (1,505 B spare), fixed `sha1_hash[65]` NUL overrun |
 | **R4 → R5** | `Error: Bad gzipped data` / `gzip compressed: uncompress error -1` in `bootm` | `CONFIG_SUNXI_COMP_GZ=y` forced gunzip on the raw arm64 `Image` (`4d 5a 40 fa`) | Set **`CONFIG_SUNXI_COMP_NONE=y`** (differs from R4 by 1 instruction / 4 B in `u-boot.bin`, 2 × 4 KiB blocks in SPI image) |
-| **R4/R5** | Kernel crash/panic on unaligned NVMe read buffers | U-Boot NVMe DMA required aligned buffers | Bounce buffer in `nvme_blk_rw()` (`drivers/nvme/nvme.c`, included in R4 and R5) |
+| **R5 → R6** | Manual ADB TCP setup & Wi-Fi `aic8800_fdrv` not auto-loaded | `up_eth0` SELinux transition failure; early SDIO probe before AIC8800 power | Added `post_boot_helper` in `preinit_waitdrive.c` (auto Ethernet ADB 5555 + AIC8800 power/SDIO scan; HAL loads `aic8800_fdrv`); published clean full 128 GB NVMe image |
+| **R4–R6** | Kernel crash/panic on unaligned NVMe read buffers | U-Boot NVMe DMA required aligned buffers | Bounce buffer in `nvme_blk_rw()` (`drivers/nvme/nvme.c`, included in R4, R5, and R6) |
 
 ---
 
@@ -96,10 +98,18 @@ Only these 5 slot-A partitions are written by this release:
 | **PCIe 1.8 V rail (`axp2202-cldo1`)** | **Confirmed fix** | `regulator_init_complete_work` disabled unused `cldo1` at ~31.88 s, dropping the PCIe link. Fixed by setting `regulator-always-on` on `axp2202-cldo1` (+ `dcdc4`/`cldo4`/`vmid`) in `dtb-slot-a-gen2-cldo1on.dts`. |
 | **Linux `spi-ng` flash probing (flasher kernel)** | **Confirmed fix** | Without `sunxi,spi-bus-mode = <0x10>` (`SUNXI_SPI_BUS_NOR`) and `sunxi,spi-cs-mode = <0x01>` (`SUNXI_SPI_CS_SOFT`), `spi-sunxi.c` deasserted CS between TX `0x9f` and RX (returning `ff ff ff ff ff ff`). Adding those + `PC15`/`PC16` + disabling `sdmmc@4022000` enabled `/dev/mtd0` (`w25q128fw`, `ef6018`). |
 | **Boot-time NVMe timeout & runtime restore** | **Mitigation** | `preinit_waitdrive.c` sets a boot-only 2 s `nvme_core.io_timeout` before loading the 59 vendor modules, waits for `nvme0` live + `super`/`metadata`/`userdata`, then restores and readback-verifies `nvme_core.io_timeout=30` (s) and `/sys/block/nvme0n1/queue/io_timeout=30000` (ms). |
+| **R6 `post_boot_helper` (auto ADB + Wi-Fi)** | **Confirmed fix (R6)** | After unmounting `/wait-sys`, `preinit_waitdrive` forks a helper (`setsid()`, `sleep(8)` past Android init's early mount relocation pass), mounts `/hproc`, writes legacy 128-byte messages to `/hproc/1/root/dev/socket/property_service` (`persist.adb.tcp.port=5555`, `service.adb.tcp.port=5555`, `ctl.restart=adbd`, plus second restart after `/apex/com.android.adbd/bin/adbd` appears), powers AIC8800 (`power_state=1` → 0.5 s → `scan_device=1`), waits for SDIO enumeration, unmounts `/hproc`, and exits. **Does not `insmod aic8800_fdrv.ko`** — Android's Wi-Fi HAL loads it. |
 | **HMB disabled** | **Mitigation** | `nvme.max_host_mem_size_mb=0` kept in cmdline. HMB-allocated runs saw `PCI_STATUS=0x1010` target aborts (5/11) vs 0/32 with HMB off; HMB reliability remains a separate investigation. |
 | **ASPM / APST disabled** | **Bring-up setting** | `pcie_aspm=off nvme_core.default_ps_max_latency_us=0` kept intentionally until matched re-tests are run. |
 | **`loglevel=4`** | **Confirmed tuning** | Reduces verbose UART output during boot; clean boots complete in ~17.7–19.4 s (`BOOTEVENT OFF`). |
 | **PM9B1 first-read `CSTS.CFS` / CTO** | **Unresolved root cause** | Not observed in the 3 R5 SD-free test boots, but not eliminated. Endpoint reports Completion Timeout (`UE=0x4000`, FEP 14, RP `RST=0x24`, `DC2=0`). Phase 4 proved shifting EP `DC2` shifts recovery Identify CTO from ~44–51 ms to ~137.9 ms, and Phase 4C `prescan-ctrlreset` eliminated both CTOs (2/2, 75–79 µs). Kept in reserve if needed. |
+
+### Failure modes avoided in the R6 `post_boot_helper`
+
+- **Early `/hproc` mount (~2.4 s):** Android init aborts with `Unable to move mount at '/hproc' to '/system/hproc'` → `InitFatalReboot: signal 6` → reboot to U-Boot fastboot. Fixed by sleeping 8 s before mounting and unmounting `/hproc` before exit.
+- **`unshare(CLONE_NEWNS)`:** Avoids the init crash but hides Android's later mounts (`/dev`, `/system`, `/vendor_dlkm`) from `/proc/1/root`, causing `ENOENT` on `property_service`. Not used.
+- **`chroot("/proc/1/root")` before `SwitchRoot`:** Leaves the helper rooted at a detached empty directory. Not used.
+- **Preloading `aic8800_fdrv.ko` via `insmod`:** Makes `android.hardware.wifi@1.0-service-lazy` fail with `finit_module return: -1: File exists` → `Wifi HAL start failed` → Wi-Fi disabled. Power + SDIO scan only; let the HAL load the module.
 
 See the historical reports for full evidence:
 
@@ -107,3 +117,4 @@ See the historical reports for full evidence:
 - [`../research/handoffs/PHASE1-3-SUMMARY-20261220.md`](../research/handoffs/PHASE1-3-SUMMARY-20261220.md)
 - [`../research/handoffs/PHASE4-ROOTCAUSE-20261220.md`](../research/handoffs/PHASE4-ROOTCAUSE-20261220.md)
 - [`../research/handoffs/HANDOFF-20261220-SD-FREE-BOOT-SUCCESS.md`](../research/handoffs/HANDOFF-20261220-SD-FREE-BOOT-SUCCESS.md)
+- [`../research/handoffs/HANDOFF-20261220-R6-CLEAN-FULL-IMAGE.md`](../research/handoffs/HANDOFF-20261220-R6-CLEAN-FULL-IMAGE.md)

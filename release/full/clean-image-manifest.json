@@ -1,0 +1,54 @@
+{
+  "name": "android13-nvme-128g-r6-clean",
+  "date": "2026-12-20",
+  "description": "Clean full NVMe Android 13 image for Radxa Cubie A5E: final R6 slot-A boot chain, stock super, fresh zero misc/metadata/media_data/userdata/slot B.",
+  "disk_size_bytes": 128035676160,
+  "total_sectors": 250069680,
+  "sector_size": 512,
+  "gpt_partitions": 28,
+  "files": {
+    "raw": {
+      "path": "D:\\Cubie-A5E-NVMe\\images\\android13-nvme-128g-r6-clean.raw",
+      "logical_size": 128035676160,
+      "ntfs_sparse": true,
+      "sha256_logical": "fae85e8aa5a81c3e573abd9ff48a1737c8e1738d20d164222a6cb0f894517d5f"
+    },
+    "simg": {
+      "path": "D:\\Cubie-A5E-NVMe\\images\\android13-nvme-128g-r6-clean.simg",
+      "size": 3871892396,
+      "sha256": "c92d2881dbd0d797ca2045f3f61a60d26fadc2e117943c96466ef99ebcc64e98"
+    },
+    "simg_gz": {
+      "path": "D:\\Cubie-A5E-NVMe\\images\\android13-nvme-128g-r6-clean.simg.gz",
+      "size": 2055633560,
+      "sha256": "a2acb255464d48f99c1e93f7b05d127d73742abfcb7a38b8a6ad047a57b681d7"
+    }
+  },
+  "slot_a": {
+    "env_a": "ed28bffd64df28f7f3288a3e7c84605a1560f372a5cf2eb0e53c04817e3086a1",
+    "boot_a": "c96ddaae35002507710ba02069d73ff07a9fd4b5ad1a2122ef8b6033fd0b7673",
+    "vendor_boot_a": "5299df576a4d07e4e5fb8558bf71946252b56e25efc879ad7f2ca965ba7255be",
+    "init_boot_a": "fb7f099f4bd365e510e33b9f3c7c057e195708542421f832c5072874324681ec",
+    "vbmeta_a": "ffb7d8863800022e33fd05825396a5c5e4bffc3419ab4542e09c12cca2e9aec4"
+  },
+  "kept_stock": {
+    "super": "c937ace63fc48a9626c024960c38455d97ae03f1fc33c50fd0ca064ea07475d8",
+    "dtbo_a": "6d4ab22f96f2a12eabc0650a781847601b1193082098b263d1d16cd906e78721",
+    "vbmeta_system_a": "f9201cae4296c7ffd9521efc9c21aa92e9d872978115c7577b11611164281d7f",
+    "vbmeta_vendor_a": "b98201b85fe1faea0defcf928ee9a449b020256891b363dbaab509496cb9c81c"
+  },
+  "zeroed": [
+    "misc", "metadata", "media_data", "userdata",
+    "boot_b", "vendor_boot_b", "init_boot_b", "dtbo_b",
+    "vbmeta_b", "vbmeta_system_b", "vbmeta_vendor_b",
+    "bootloader_a", "bootloader_b", "env_b", "frp", "empty",
+    "treadahead", "private", "Reserve0"
+  ],
+  "validation": {
+    "validate_android_gpt": "OK (0 warning(s))",
+    "restore_roundtrip": "PASS (slot-A + super hashes matched)",
+    "source_raw": "D:\\Cubie-A5E-NVMe\\images\\android13-nvme-128g-stockabi-legacy-phy-pm9b1-v2c-rev1.raw"
+  },
+  "restore": "python restore_sparse_image.py android13-nvme-128g-r6-clean.simg.gz disk.raw",
+  "linux_flash": "gzip -dc android13-nvme-128g-r6-clean.simg.gz | simg2img - /dev/nvme0n1"
+}

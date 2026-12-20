@@ -1,8 +1,10 @@
 # TODO & Current Quirks — Cubie A5E SD-Free Android 13 (2026-12-20)
 
-Status: SD-free boot is **verified working** (1 cold + 2 warm boots on [R5](releases/r5.md), microSD removed).
-See [`guides/verification-and-recovery.md`](guides/verification-and-recovery.md) for day-to-day workarounds and troubleshooting.
-The list below is everything still open, in priority order, plus every known quirk/leftover
+Status: SD-free boot is **verified working** on **[R6](releases/r6.md)** (microSD removed;
+auto Ethernet ADB + auto Wi-Fi HAL/driver + clean full 128 GB NVMe image published on
+[GitHub Release `r6`](https://github.com/dng-nguyn/cubie-a5e-nvme-android13/releases/tag/r6)).
+See [`guides/verification-and-recovery.md`](guides/verification-and-recovery.md) for verification checks and troubleshooting.
+The list below is everything still open, in priority order, plus every resolved/known quirk
 in the current image.
 
 ---
@@ -51,37 +53,30 @@ in the current image.
 - [ ] **SELinux is Permissive** (`androidboot.selinux=permissive` in vendor_boot cmdline);
   build is **userdebug** (`ro.debuggable=1`, `ro.build.type=userdebug`);
   `verifiedbootstate=orange`; `vbmeta_a` is **unsigned** (`algorithm NONE`, secure bit 0
-  discards verification). This is a bring-up image, not a production-secure build.
-- [ ] **Ethernet ADB is not enabled by default**: `up_eth0` / `up_eth1` fail the SELinux
-  domain transition (`File /system/bin ... has incorrect label or no domain transition from
-  u:r:init:s0`), so `service.adb.tcp.port` is unset. eth0 still gets `192.168.1.209/24`.
-  Workaround over COM7:
-  `su 0 setprop service.adb.tcp.port 5555; su 0 setprop ctl.restart adbd`.
-  Proper fix: fix the SELinux label/domain transition or add a small init service that sets
-  ADB TCP port (or use USB/ADB properly).
-- [ ] **Wi-Fi (`aic8800_fdrv`) is not auto-loaded.** Root cause:
-  1. at boot the AIC8800 chip is unpowered (`sunxi-wlan/rf-ctrl/power_state=0`);
-  2. SDIO host `4021000.sdmmc` probes at ~1.5 s, gets `cmd 52` / `cmd 5` errors, then powers
-     the slot off; `/sys/bus/sdio/devices` stays empty;
-  3. `sunxi-rfkill` logs `get gpio chip_en failed` at ~3.6 s;
-  4. `wireless_hwinfo` (`wl_info` service, `on early-boot` ~7.1 s) runs once, loads
-     `aic8800_bsp` + `aic8800_btlpm` from `/vendor/etc/hwinfo.xml` preload, scans
-     `/sys/bus/sdio/devices` for known IDs (`0xc8a10182` etc.), finds none, exits 0;
-  5. nothing retries later, so `aic8800_fdrv` (which creates `wlan0`) is never loaded.
-  Manual enable verified (creates `wlan0`, MAC `20:f7:59:9b:56:48`, matched `aic8800d80`):
-  ```sh
-  su 0 sh -c 'echo 1 > /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state'
-  su 0 sh -c 'echo 1 > /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device'
-  su 0 insmod /vendor_dlkm/lib/modules/aic8800_fdrv.ko
-  ```
-  Note: Wi-Fi **antenna is physically removed** on this board. Same early SDIO failure occurs
-  on stock slot-A boot, so not NVMe-specific.
-  TODO: add a late-start init service (power_state → scan_device → wait for SDIO ID →
-  insmod `aic8800_fdrv.ko` → `ip link set wlan0 up`) and/or fix the `sunxi-rfkill` `chip_en`
-  GPIO/DT power sequencing so the SDIO card is present when `wireless_hwinfo` runs.
-- [ ] **`/vendor_dlkm/lib/modules/sunxi_pd_test.ko` still present** on the SSD. The wrapper
-  loads 59 modules excluding it, but the file is still in the partition; remove it from
-  `vendor_dlkm` (and rebuild AVB/vbmeta) during cleanup.
+  discards verification). **Matches the original stock Radxa image** (`vendor_boot_a` stock
+  cmdline: `selinux=1 androidboot.selinux=permissive ... userdebug`). Moving to enforcing
+  requires a full sepolicy rebuild (unlabeled `/vendor_dlkm`, HAL/init rules, helper domain,
+  malformed `init.net.rc` `up_eth0`), not a single cmdline flag.
+- [x] **Ethernet ADB is enabled automatically — FIXED in R6.** `preinit_waitdrive` forks a
+  short-lived `post_boot_helper` that waits 8 s (past Android init's early mount pass),
+  mounts `/hproc`, connects to `/hproc/1/root/dev/socket/property_service` using the legacy
+  128-byte protocol, sets `persist.adb.tcp.port=5555` and `service.adb.tcp.port=5555`,
+  restarts `adbd` (and restarts again after `/apex/com.android.adbd/bin/adbd` appears),
+  unmounts `/hproc`, and exits. Verified in `uart-sd-free-warmreboot-r6f-adbwifi-20261220.txt`
+  (`b640264b…`): `adb connect 192.168.1.209:5555` works directly with no manual commands.
+- [x] **Wi-Fi (`aic8800_fdrv`) auto-load — FIXED in R6.** The same `post_boot_helper` waits
+  for `/hproc/1/root/vendor_dlkm/lib/modules/aic8800_fdrv.ko`, writes `1` to
+  `sunxi-wlan/rf-ctrl/power_state`, waits 0.5 s, writes `1` to `.../scan_device`, and waits
+  for SDIO enumeration (`mmc0:390b:1` and `mmc0:390b:2`). **Do NOT `insmod aic8800_fdrv.ko`
+  in the helper** — Android's `android.hardware.wifi@1.0-service-lazy` (vendor Wi-Fi HAL)
+  loads the module itself; preloading causes `finit_module return: -1: File exists` →
+  `Wifi HAL start failed` → Wi-Fi disabled. Verified in `r6f`: `aic8800_fdrv` loaded,
+  `wlan0` `UP` (`NO-CARRIER`, randomized MAC; antenna is physically removed),
+  `cmd wifi status` → `Wifi is enabled`, `ClientModeManager` on `wlan0`.
+- [ ] **`/vendor_dlkm/lib/modules/sunxi_pd_test.ko` still present** inside `super` /
+  `vendor_dlkm`. This is Allwinner's power-domain **test** driver; it is excluded from the
+  wrapper's 59-module load list and is never loaded. Optional removal requires rebuilding
+  `vendor_dlkm`/`super` and updating the hashtree in `vbmeta_a`.
 - [ ] **`bpfloader` failure**: `LibBpfLoader: non-optional program failed to load`,
   `bpfloader: Failed to load object: /system/etc/bpf/fuse_media.o, ret: Operation not
   permitted` (plus BPF `Invalid name_offset` spam). Investigate kernel BPF permissions /
@@ -118,9 +113,8 @@ in the current image.
 - [ ] Validate **display/TFT** panel, **FBE** (file-based encryption), **recovery**,
   **USB**, **thermal**, **Bluetooth**, audio and camera as applicable.
 - [ ] Provision/verify `metadata`, `media_data`, `userdata`; run factory/reset tests.
-- [ ] Fix **Ethernet ADB by default** (SELinux `up_eth0` domain transition or init service).
-- [ ] Make **Wi-Fi auto-load** work (power + rescan + `aic8800_fdrv`), or document it as
-  manual-only while the antenna is removed.
+- [x] Fix **Ethernet ADB by default** — done in **R6** via `preinit_waitdrive` `post_boot_helper`.
+- [x] Make **Wi-Fi auto-load** work — done in **R6** (power + SDIO scan; Wi-Fi HAL loads `aic8800_fdrv.ko`; antenna removed).
 - [ ] Investigate `bpfloader` `fuse_media.o` EPERM and BPF name_offset messages.
 - [ ] Investigate `keystore2` `-68` / missing `IDisplayConfig` service; verify keymint,
   gatekeeper and FBE behavior.
@@ -149,17 +143,35 @@ in the current image.
 
 ---
 
-## 3. Live state at release (2026-12-20 ~18:10, later ADB/Wi-Fi test)
+## 3. Clean full NVMe image (R6)
 
-- microSD physically removed; board running Android 13 from NVMe, SD-free.
-- SPI NOR: R5 `a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93`.
+A clean 128 GB NVMe disk image is published on [GitHub Release `r6`](https://github.com/dng-nguyn/cubie-a5e-nvme-android13/releases/tag/r6)
+(metadata/validation in [`../release/full/`](../release/full/README.md)):
+
+- `android13-nvme-128g-r6-clean.simg.gz` — `2,055,633,560` B, SHA-256 `a2acb255464d48f99c1e93f7b05d127d73742abfcb7a38b8a6ad047a57b681d7`
+- Logical raw (`android13-nvme-128g-r6-clean.raw`): `128,035,676,160` B (NTFS sparse, ~3.9 GB allocated), SHA-256 `fae85e8aa5a81c3e573abd9ff48a1737c8e1738d20d164222a6cb0f894517d5f`
+- Composition: R6 slot A (`env_a`, `boot_a`, `vendor_boot_a`, `init_boot_a`, `vbmeta_a`) + stock `super`, `dtbo_a`, `vbmeta_system_a`, `vbmeta_vendor_a`, GPT + fresh all-zero `misc`, `metadata`, `media_data`, `userdata`, slot B, and bootloader partitions.
+- Validation: `validate_android_gpt.py --min-userdata 1G` → `OK (0 warning(s))`; restore round-trip verified on slot-A and `super` hashes.
+- Restore: `python scripts/restore_sparse_image.py android13-nvme-128g-r6-clean.simg.gz disk.raw` (Windows) or `gzip -dc android13-nvme-128g-r6-clean.simg.gz | simg2img - /dev/nvme0n1` (Linux).
+
+---
+
+## 4. Live state at release (2026-12-20, R6)
+
+- microSD physically removed; board running Android 13 from NVMe, SD-free, on **R6**:
+  - SPI NOR: `a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93` (same bytes as R5)
+  - `vendor_boot_a`: `5299df576a4d07e4e5fb8558bf71946252b56e25efc879ad7f2ca965ba7255be`
+  - `init_boot_a`: `fb7f099f4bd365e510e33b9f3c7c057e195708542421f832c5072874324681ec`
+  - `vbmeta_a`: `ffb7d8863800022e33fd05825396a5c5e4bffc3419ab4542e09c12cca2e9aec4`
+  - `env_a`: `ed28bffd64df28f7f3288a3e7c84605a1560f372a5cf2eb0e53c04817e3086a1`, `boot_a`: `c96ddaae35002507710ba02069d73ff07a9fd4b5ad1a2122ef8b6033fd0b7673`
 - `sys.boot_completed=1`; pcie boot; slot `_a`; super `nvme0n1p11`; userdata `nvme0n1p28`;
   no `mmcblk*`; NVMe `live`; `io_timeout=30` / queue `30000` ms; `/data` f2fs on `dm-6`.
-- ADB over TCP was enabled manually during testing (`adb -s 192.168.1.209:5555 shell` works
-  while `service.adb.tcp.port=5555` is set).
-- Wi-Fi was manually enabled during testing (`power_state=1`, `scan_device=1`,
-  `insmod aic8800_fdrv.ko` → `wlan0` exists, DOWN; MAC `20:f7:59:9b:56:48`). On next boot
-  this returns to the default not-loaded state.
+- **ADB over TCP auto-enabled:** `service.adb.tcp.port=5555`, `persist.adb.tcp.port=5555`;
+  `adb connect 192.168.1.209:5555` works directly.
+- **Wi-Fi auto-enabled by HAL:** `power_state=1`, `mmc0:390b:1/2` enumerated, `aic8800_fdrv`
+  loaded by HAL, `wlan0` UP (`NO-CARRIER`, randomized MAC; antenna removed),
+  `cmd wifi status` → `Wifi is enabled`.
+- Helper exited cleanly; no `/hproc` in `/proc/mounts`; no CFS / `controller is down` in `r6f`.
 - Android command line (production): `loglevel=4 root=/dev/nvme0n1 init=/init ...
   androidboot.verifiedbootstate=orange pcie_aspm=off nvme_core.default_ps_max_latency_us=0
   nvme.max_host_mem_size_mb=0 selinux=1 androidboot.selinux=permissive ... buildvariant=userdebug`.

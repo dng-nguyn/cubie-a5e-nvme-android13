@@ -29,9 +29,8 @@ This R5 release is a bring-up over a stock vendor `super` / `vendor_dlkm` filesy
    - `env-cfg-setargs-nor.patch` (`setargs_nor` with slot support)
 4. **Bring-up leftovers can be fixed directly in source:**
    - Remove `sunxi_pd_test.ko` from `vendor_dlkm`.
-   - Fix `up_eth0` SELinux domain transition (or replace with a proper init service / policy).
-   - Fix `sunxi-rfkill` `chip_en` GPIO / AIC8800 power sequencing so SDIO probes after chip power.
-   - Sign `vbmeta` properly and move from `userdebug` + permissive SELinux toward enforcing SELinux.
+   - Fix `up_eth0` SELinux domain transition / malformed `init.net.rc` and `sunxi-rfkill` `chip_en` GPIO / AIC8800 SDIO power sequencing natively — eliminating the need for R6's `post_boot_helper` inside `preinit_waitdrive`.
+   - Sign `vbmeta` properly and move from `userdebug` + permissive SELinux (matching stock Radxa) toward enforcing SELinux (requires a full sepolicy rebuild including `/vendor_dlkm` labels and HAL/init rules).
 
 > **Important caveat on PM9B1 CTO/CFS:** Even in a clean built-in kernel, the PM9B1 first-read PCIe Completion Timeout (`CSTS.CFS`) root cause is still unresolved. Until it is root-caused or fixed in PCIe/NVMe driver code, plan to carry forward either a verified mitigation (e.g., Phase 4C `prescan-ctrlreset`, tested 2/2 clean at 75–79 µs Identify latency in [`../research/handoffs/PHASE4-ROOTCAUSE-20261220.md`](../research/handoffs/PHASE4-ROOTCAUSE-20261220.md)) or a short boot-only timeout with verified `30` s / `30000` ms runtime restoration.
 

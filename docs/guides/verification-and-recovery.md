@@ -22,7 +22,8 @@ Reconnect power with the **microSD card physically removed** and the PM9B1 SSD i
 - `Starting kernel ...` (~13–15 s after power-on)
 - `[preinit] … READY state=live parts=28 found=[super,metadata,userdata]`
 - `[preinit] verified runtime nvme_core.io_timeout=30 s nvme0n1/queue/io_timeout=30000 ms`
-- `BOOTEVENT: … OFF` (~17.7–19.4 s)
+- *(R6)* `[preinit] started post-boot helper pid=…` → `post-boot helper: enabling ADB over TCP port 5555` → `post-boot helper: powering AIC8800 and rescanning SDIO` → `post-boot helper: AIC8800 SDIO enumerated; Wi-Fi HAL loads aic8800_fdrv`
+- `BOOTEVENT: … OFF` (~17.7–19.4 s; R6 reference log: [`../../release/logs/uart-sd-free-warmreboot-r6f-adbwifi-20261220.txt`](../../release/logs/uart-sd-free-warmreboot-r6f-adbwifi-20261220.txt) reached `OFF` at 18.98 s)
 
 ---
 
@@ -43,10 +44,17 @@ su 0 cat /sys/block/nvme0n1/queue/io_timeout
 getprop init.svc.zygote
 getprop init.svc.surfaceflinger
 getprop init.svc.bootanim
+getprop service.adb.tcp.port
+getprop persist.adb.tcp.port
+su 0 cat /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state
+ls /sys/bus/sdio/devices
+su 0 lsmod | grep aic8800_fdrv
+cmd wifi status
+grep hproc /proc/mounts || echo no-hproc
 mount | grep -E ' / | /metadata | /data | /vendor | /product '
 ```
 
-Expected R5 results:
+Expected **R6** results:
 
 | Check | Expected value |
 |---|---|
@@ -60,6 +68,10 @@ Expected R5 results:
 | `nvme_core/parameters/io_timeout` | `30` (seconds) |
 | `nvme0n1/queue/io_timeout` | `30000` (milliseconds) |
 | `zygote` / `surfaceflinger` / `bootanim` | `running` / `running` / `stopped` |
+| `service.adb.tcp.port` / `persist.adb.tcp.port` | `5555` / `5555` (`adb connect 192.168.1.209:5555` works directly) |
+| `power_state` / SDIO devices | `1` / `mmc0:390b:1`, `mmc0:390b:2` |
+| `lsmod` / `cmd wifi status` | `aic8800_fdrv` loaded by HAL / `Wifi is enabled` (`wlan0` UP; `NO-CARRIER` if antenna removed) |
+| `grep hproc /proc/mounts` | `no-hproc` (helper unmounted and exited) |
 | Key mounts | `/` erofs (`dm-5`), `/vendor` erofs (`dm-1`), `/product` erofs (`dm-2`), `/metadata` ext4, `/data` f2fs (`dm-6`) |
 
 ---
@@ -80,20 +92,20 @@ If a boot encounters a PM9B1 first-read Completion Timeout (`CSTS.CFS`), verify 
 
 ---
 
-## 4. R5 operational workarounds
+## 4. Operational notes & workarounds (R5 vs R6)
 
-### Enable Ethernet ADB (not persistent across reboots)
+On **R6**, both **Ethernet ADB** (`5555`) and **Wi-Fi (`aic8800_fdrv`)** come up automatically via `post_boot_helper`. **Do not** manually run `insmod aic8800_fdrv.ko` on R6 — the vendor Wi-Fi HAL loads the module itself and fails with `EEXIST` if it is already loaded.
 
-`eth0` obtains an IP address (e.g., `192.168.1.209/24`), but `up_eth0` fails its SELinux domain transition so `service.adb.tcp.port` stays unset. On UART:
+The manual commands below are only needed on **R5** or **stock microSD slot-A recovery**:
+
+### Enable Ethernet ADB (R5 / stock microSD recovery only)
 
 ```sh
 su 0 setprop service.adb.tcp.port 5555
 su 0 setprop ctl.restart adbd
 ```
 
-### Enable Wi-Fi (`aic8800_fdrv`, not auto-loaded on R5)
-
-The AIC8800 chip is unpowered when SDIO probes at ~1.5 s and when `wireless_hwinfo` runs once at early boot (~7.1 s). Manual enable creates `wlan0`:
+### Enable Wi-Fi (R5 / stock microSD recovery only)
 
 ```sh
 su 0 sh -c 'echo 1 > /sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state'
@@ -114,8 +126,9 @@ su 0 insmod /vendor_dlkm/lib/modules/aic8800_fdrv.ko
 | U-Boot `bootm`: `Error: Bad gzipped data` / `uncompress error -1` | `CONFIG_SUNXI_COMP_GZ=y` forces gunzip on the raw arm64 `Image` | Use R5 config (`CONFIG_SUNXI_COMP_NONE=y`) |
 | PCIe link drops at ~31.9 s (`LnkSta 0x3011 → 0x1011`, `0xffffffff` BAR reads) | `regulator_init_complete_work` turns off unused `axp2202-cldo1` (1.8 V PCIe rail) | Keep `regulator-always-on` on `axp2202-cldo1` (+ `dcdc4`/`cldo4`/`vmid`) in the Linux DTB |
 | PM9B1 first-read `CSTS.CFS` / controller reset at ~7–8 s | Unresolved endpoint PCIe Completion Timeout (`UE=0x4000`) | Expected mitigation: `preinit_waitdrive` uses boot-only 2 s timeout, then restores `30` s / `30000` ms. **Do not** add unconditional CFS-triggered reset loops (CFS can stay latched while I/O succeeds). |
-| `adb connect <ip>:5555` refused after boot | `up_eth0` fails SELinux domain transition | Run `su 0 setprop service.adb.tcp.port 5555; su 0 setprop ctl.restart adbd` on UART |
-| `wlan0` missing after boot | Early SDIO probe happens before AIC8800 power-up | Use the manual enable commands in Section 4 |
+| `adb connect <ip>:5555` refused after boot | On R5/stock microSD, `up_eth0` fails SELinux domain transition | Fixed in **R6** (`post_boot_helper`); on R5/stock microSD run `su 0 setprop service.adb.tcp.port 5555; su 0 setprop ctl.restart adbd` |
+| `wlan0` missing or `Wifi HAL start failed` (`finit_module return: -1: File exists`) | On R5/stock, AIC8800 unpowered at early SDIO probe. On R6, someone preloaded `aic8800_fdrv.ko` before the HAL | On **R6**, do not `insmod aic8800_fdrv.ko` — only power + scan SDIO and let the HAL load it |
+| `InitFatalReboot: signal 6` (`Unable to move mount at '/hproc' to '/system/hproc'`) | Custom helper mounted `/hproc` too early (~2.4 s) in the shared mount namespace | Keep the R6 `sleep(8)` delay before mounting `/hproc`, and unmount `/hproc` before exiting |
 | Early log: `mount_with_alternatives(): skipping mount due to invalid magic ... rec[6].fs_type=f2fs` for `/data` | Benign retry before `/data` mounts F2FS on `dm-6` | Ignore unless `/data` fails to mount; verify via `mount \| grep /data` |
 | `bpfloader` `fuse_media.o` EPERM, `keystore2` error `-68`, missing `IDisplayConfig/default` | Known bring-up warnings documented in [`../TODO-AND-QUIRKS.md`](../TODO-AND-QUIRKS.md) | Tracked under P1 Android bring-up completion |
 

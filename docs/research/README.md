@@ -32,6 +32,7 @@ Ordered roughly oldest → newest.
 | [`handoffs/PHASE5-SD-FREE-READY-20261220.md`](handoffs/PHASE5-SD-FREE-READY-20261220.md) | Phase 5 pre-cold-boot snapshot after initial SPI flash and NVMe slot-A update |
 | [`handoffs/HANDOFF-20261220-SPI-UBOOT-DTB.md`](handoffs/HANDOFF-20261220-SPI-UBOOT-DTB.md) | Diagnosis of first SD-free halt (`board-min` DTB missing SPI0/pins/`twi6`) |
 | [`handoffs/HANDOFF-20261220-SD-FREE-BOOT-SUCCESS.md`](handoffs/HANDOFF-20261220-SD-FREE-BOOT-SUCCESS.md) | Final handoff confirming R5 SD-free boot success (1 cold + 2 warm boots) |
+| [`handoffs/HANDOFF-20261220-R6-CLEAN-FULL-IMAGE.md`](handoffs/HANDOFF-20261220-R6-CLEAN-FULL-IMAGE.md) | R6 handoff: auto Ethernet ADB, auto Wi-Fi HAL, and clean full 128 GB NVMe image |
 
 ---
 

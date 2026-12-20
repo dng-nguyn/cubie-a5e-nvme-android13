@@ -1,6 +1,6 @@
 # Scripts Index
 
-These are the build, pack, flash, capture, and recovery scripts used for the verified **R5** release.
+These are the build, pack, clean-image, flash, capture, and recovery scripts used for the verified **R6** release (and R5 boot chain).
 
 > **Portability note:** Most scripts were authored inside the original maintainer workspace (`C:\Users\Admin\Desktop\Cubie-A5E-NVMe`, `C:\Users\Admin\Documents\Codex\2026-12-18\r\outputs\a5e-spi-r2`, `/home/dinhcap/cubie/...`).
 > - For **NVMe slot-A writes**, `nvme_slot_a_writer.py` accepts explicit CLI overrides (`--env-a`, `--boot-a`, `--vendor-boot-a`, `--init-boot-a`, `--vbmeta-a`, `--backup-dir`).
@@ -27,6 +27,14 @@ Host prerequisites: Python 3 with `pyserial`, plus Android `adb`.
 | `nvme_slot_a_writer.py` | Strict allowlisted writer for NVMe `p3`/`p5`/`p7`/`p9`/`p13`: backups, preflight, write, readback verify |
 | `test_nvme_slot_a_writer.py` | Unit tests for the slot-A writer safety logic |
 | `a5e_mtd_tool.c` / `a5e_mtd_tool` | Static AArch64 SPI NOR tool (`info`, `read`, `flash [--dry-run]`), binary SHA-256 `9b2ae59f…` |
+
+## Clean full NVMe image (R6)
+
+| Script | Purpose |
+|---|---|
+| `build_clean_nvme_image.py` | Builds the clean 128 GB NTFS sparse raw image (R6 slot A + stock `super`/`dtbo_a`/`vbmeta_*_a` + fresh zero `misc`/`metadata`/`media_data`/`userdata`/slot B) |
+| `make_sparse_simg.py` | Converts the sparse raw NVMe image into an Android sparse image (`.simg`, 76 chunks, ~3.87 GB payload) |
+| `restore_sparse_image.py` | Self-contained decoder: `.simg.gz` → sparse raw disk image (Windows NTFS sparse / Linux seek holes), SHA-256 `e56ef428…` |
 
 ## Flash (microSD flasher flow)
 

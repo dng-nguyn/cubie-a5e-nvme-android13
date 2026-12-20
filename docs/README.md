@@ -2,7 +2,7 @@
 
 Welcome to the documentation for **Radxa Cubie A5E (`sun55iw3p1` / Allwinner A527) SD-Free SPI NOR → NVMe Android 13**.
 
-> **Current status (2026-12-20):** **R5** SD-free boot is verified on hardware (**1 cold boot + 2 warm reboots**, microSD physically removed, `sys.boot_completed=1`, zero `mmcblk*`). See [`releases/r5.md`](releases/r5.md) for release notes and [`TODO-AND-QUIRKS.md`](TODO-AND-QUIRKS.md) for known quirks and remaining work.
+> **Current status (2026-12-20):** **R6** SD-free boot is verified on hardware with **automatic Ethernet ADB**, **automatic Wi-Fi HAL/driver**, and a **clean full 128 GB NVMe image** on [GitHub Release `r6`](https://github.com/dng-nguyn/cubie-a5e-nvme-android13/releases/tag/r6). See [`releases/r6.md`](releases/r6.md) for release notes and [`TODO-AND-QUIRKS.md`](TODO-AND-QUIRKS.md) for known quirks and remaining work.
 
 ---
 
@@ -36,7 +36,8 @@ Actionable, current documentation for users, builders, and porters.
 ### Releases (`docs/releases/`)
 
 - [`releases/README.md`](releases/README.md) — Release history index
-- [`releases/r5.md`](releases/r5.md) — R5 release notes (verified SD-free boot, 2026-12-20)
+- [`releases/r6.md`](releases/r6.md) — **R6** release notes *(latest)* (auto ADB/Wi-Fi + clean full NVMe image, 2026-12-20)
+- [`releases/r5.md`](releases/r5.md) — R5 release notes (initial verified SD-free boot, 2026-12-20)
 
 ### Active tracking
 
@@ -46,7 +47,7 @@ Actionable, current documentation for users, builders, and porters.
 
 Historical bring-up records preserved unmodified for traceability (deep dives, reports, chronological handoffs, early findings, and independent PCIe/AER audits).
 
-- [`research/README.md`](research/README.md) — Full annotated index of all 31 archived documents
+- [`research/README.md`](research/README.md) — Full annotated index of all 32 archived documents
 
 ### Repository component indexes
 

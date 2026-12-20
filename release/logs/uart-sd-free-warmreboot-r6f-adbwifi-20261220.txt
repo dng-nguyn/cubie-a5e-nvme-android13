@@ -1,0 +1,409 @@
+su 0 sync; su 0 reboot
+[  267.092237][    T1] init: lmkd failed to unregister awlog_logcatd process: Broken pipe
+[  267.103634][    T1] init: lmkd failed to unregister awlog_kmsgd process: No such file or directory
+[  267.407960][    T1] init: Service with 'reboot_on_failure' option failed, shutting down system.
+[  268.219977][    T1] reboot: Restarting system with command 'shell'
+[22]HELLO! BOOT0 is starting!
+[26]BOOT0 commit : 33d8db429a-dirty
+[30]periph0 has been enabled
+[33]set pll end
+[35]PL gpio voltage : 3.3V 
+[39]PMU: AXP2202
+[44]PMU: AXP1530
+[49]power mode:33, sys_vol:920
+[53]vaild para:1  select dram para0
+[57]dram_para[0]:0x4b0
+[59]dram_para[1]:0x8
+[62]dram_para[2]:0x7070707
+[64]dram_para[3]:0xd0d0d0d
+[67]dram_para[4]:0xe0e
+[70]dram_para[5]:0x84848484
+[73]dram_para[6]:0x310a
+[75]dram_para[7]:0x10001000
+[78]dram_para[8]:0x0
+[80]dram_para[9]:0x34
+[83]dram_para[10]:0x1b
+[85]dram_para[11]:0x33
+[88]dram_para[12]:0x3
+[90]dram_para[13]:0x0
+[92]dram_para[14]:0x0
+[95]dram_para[15]:0x4
+[97]dram_para[16]:0x72
+[99]dram_para[17]:0x0
+[102]dram_para[18]:0xe
+[104]dram_para[19]:0x0
+[107]dram_para[20]:0x0
+[109]dram_para[21]:0x26
+[112]dram_para[22]:0x80808080
+[115]dram_para[23]:0x6060606
+[118]dram_para[24]:0x1f0b0503
+[121]dram_para[25]:0x0
+[123]dram_para[26]:0x3a000000
+[126]dram_para[27]:0x802f3333
+[130]dram_para[28]:0xc0c0bbbf
+[133]dram_para[29]:0x35352f31
+[136]dram_para[30]:0xc60
+[139]dram_para[31]:0x48484848
+[142]board init ok
+[144]rtc[3] value = 0xa301
+[147]rtc[7] value = 0x2
+[170]enable_jtag
+[172]boot param - This media is not supported
+[176]boot param - Media not supportedsunxi_bootparam_cpu_read...91
+[183]boot param - magic error
+[186]DRAM BOOT DRIVE INFO: V0.67
+[190]DRAM_VCC set to 1100 mv
+[317]DRAM retraining ten 
+[335][AUTO DEBUG]32bit,2 ranks training success!
+[364]Soft Training Version: T2.0
+[7371][SOFT TRAINING] CLK=1200M Stable memtest pass
+[7376]DRAM CLK =1200 MHZ
+[7379]DRAM Type =8 (3:DDR3,4:DDR4,7:LPDDR3,8:LPDDR4)
+[7389]DRAM SIZE =4096 MBytes, para1 = 310a, para2 = 10001000, tpr13 = 6461
+[7419]DRAM simple test OK.
+[7422]dram size =4096
+[7429]nsi init 2023-2-23
+[7433]set spi freq:50000000
+[7436]spi sample_mode:0 sample_delay:1f
+[7441]spinor id is: ef 60 18, read cmd: 0b
+[7446]Succeed in reading toc file head.
+[7450]The size of toc is e9400.
+[7759]Entry_name        = u-boot
+[7764]Entry_name        = monitor
+[7768]Entry_name        = scp
+[7772]Entry_name        = dtb
+[7776]Jump to second Boot.
+NOTICE:  BL31: OP-TEE 32bit detected
+NOTICE:  BL31: U-BOOT 32bit detected
+NOTICE:  BL31: v2.5(debug):a6e1826c1
+NOTICE:  BL31: Built : 10:10:43, Mar 28 2025
+NOTICE:  BL31: No DTB found.
+nsi init ok 2022-11-08
+ERROR:   Error initializing runtime service opteed_fast
+
+
+U-Boot 2018.07-gbb3a845-dirty (Jul 29 2025 - 02:16:35 +0000) Allwinner Technology
+
+[07.922]CPU:   Allwinner Family
+[07.924]Model: sun55iw3
+I2C:   ready
+[07.935]DRAM:  4 GiB
+[07.940]Relocation Offset is: 75f47000
+[07.965]secure enable bit: 0
+[07.969]PMU: AXP2202
+[10.200]battery probe reset :STATUS0:0x20
+[10.204]BMU: AXP2202
+[10.207][AXP2202] comm status : 0x0 = 0x20, 0x1 = 0x90
+[10.212][AXP2202] onoff status: 0x20 = 0x0, 0x21 = 0x0
+[10.217][AXP2202] reboot/charge status: 0xf0 = 0x0
+[10.221]CPU=1008 MHz,PLL6=600 Mhz,AHB=200 Mhz, APB1=100Mhz  MBus=600Mhz
+[10.228]gic: sec monitor mode
+SPI ALL:   ready
+[10.232]flash init start
+[10.235]workmode = 0,storage type = 3
+[10.240]spi sample_mode:0 sample_delay:1f
+[10.243]spi sunxi_slave->max_hz:50000000 
+SF: Detected w25q128fw( ) with page size 256 Bytes, erase size 64 KiB, total 16 MiB
+[10.255]sunxi flash init ok
+pcie link up success
+PCIe speed of Gen2
+sunxi_flash_nvme: nvme 0: 250069680 sectors x 512 B
+sunxi_flash: using NVMe for Android partitions
+[10.690]Loading Environment from SUNXI_FLASH... [10.694]get secure storage map err
+secure storage init err
+OK
+[10.701]get secure storage map err
+[10.704]sunxi secure storage is not supported
+[10.708]usb burn from boot
+delay time 0
+weak: otg_phy_config
+[10.719]usb prepare ok
+[11.022]overtime
+[11.027]do_burn_from_boot usb : no usb exist
+[11.031][ARISC ERROR] :get [allwinner,arisc_space] device node error
+NOTICE:  [SCP] :wait arisc ready....
+NOTICE:  [SCP] :arisc version: [toianil-v-xu]
+NOTICE:  [SCP] :arisc startup ready
+NOTICE:  [SCP] :arisc startup notify message feedback
+NOTICE:  [SCP] :sunxi-arisc driver is starting
+[11.076]get secure storage map err
+[11.079]secure storage init fail
+[11.082]get secure storage map err
+List file under ULI/factory
+** Unrecognized filesystem type **
+[11.091]get secure storage map err
+[11.094]get secure storage map err
+[11.097]get secure storage map err
+[11.100]get secure storage map err
+[11.104]update part info
+[11.107]update bootcmd
+[11.170]change working_fdt 0xbbef6e18 to 0xbbec6e18
+[11.206]update dts
+Hit any key to stop autoboot:  2  1  0 
+A5E: vbmeta SHA-256 start (8384 bytes)
+A5E: vbmeta SHA-256 49199ca33c65e36005037741df78a65b566f6bf5eaa0d5cf4b8881cc34a87cc2
+Android's image name: arm64
+kernel  addr 0x40080000 0x4287e000 exceed kernel scope
+kernel  addr 0x40080000 0x4287e000
+[13.503]Starting kernel ...
+
+[13.505]total: 13505 ms
+
+NOTICE:  BL3-1: Next image address = 0x40080000
+NOTICE:  BL3-1: Next image spsr = 0x3c5
+[    0.000000][    T0] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+[    0.000000][    T0] Linux version 5.15.119-aiot-t527-android13-v1.0 (dinhcap@DESKTOP-FR0L7K9) (Android (8490178, based on r450784d) clang version 14.0.6 (https://android.googlesource.com/toolchain/llvm-project 4c603efb0cca074e9238af8b4106c30add4418f6), LLD 14.0.6) #11 SMP PREEMPT Sat Dec 19 21:56:49 +07 2026
+[    0.000000][    T0] Machine model: sun55iw3-cubie-nvme
+[    0.000000][    T0] Stack Depot is disabled
+[    0.000000][    T0] KVM is not available. Ignoring kvm-arm.mode
+[    0.000000][    T0] earlycon: uart8250 at MMIO32 0x0000000002500000 (options '')
+[    0.000000][    T0] printk: bootconsole [uart8250] enabled
+[    0.536270][    T1] Warning: unable to open an initial console.
+[    0.557929][    T1] [preinit] starting: load modules, wait for NVMe partitions, then exec Android init
+[    0.568495][    T1] [preinit] boot-only nvme_core.io_timeout 30 -> 2 s (will restore after READY)
+[    0.578384][    T1] [preinit] loading 59 vendor modules
+[    0.658177][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.665726][    T1] BPF:[119822] Invalid name_offset:2383660
+[    0.673895][    T1] BPF:	Invalid name_offset:2383660
+[    0.681070][    T1] BPF:[119824] Invalid name_offset:2383660
+[    0.689010][    T1] BPF:[119824] Invalid name_offset:2383660
+[    0.696264][    T1] BPF:[119827] Invalid name_offset:2383660
+[    0.703197][    T1] BPF:[119825] Invalid name_offset:2383660
+[    0.710238][    T1] BPF:	Invalid name_offset:2383660
+[    0.716707][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.724162][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.733091][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.740368][    T1] BPF:[119824] Invalid name_offset:2383660
+[    0.747830][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.754463][    T1] AW BSP version: a9b3c628c6-dirty, 2024-12-18 15:08:51 +0800
+[    0.766028][    T1] BPF:[119822] Invalid name_offset:2383660
+[    0.799083][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.808748][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.821359][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.822311][   T10] inno-combphy 4f00000.phy: get select3v3-supply fail
+[    0.837298][    T1] BPF:[119829] Invalid name_offset:2383660
+[    0.844992][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.898407][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.906009][    T1] BPF:[119822] Invalid name_offset:2383660
+[    0.915000][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.923049][    T1] BPF:[119822] Invalid name_offset:2383660
+[    0.931406][    T1] BPF:[119823] Invalid name_offset:2383660
+[    0.938470][    T1] no topo process for clk path type:0
+[    0.944329][    T1] no topo process for topo type:0
+[    0.951105][    T1] BPF:[119822] Invalid name_offset:2383660
+[    0.957924][    T1] NPD soc@3000000:npd@2070000: probed failed
+[    0.965601][    T1] BPF:[119824] Invalid name_offset:2383660
+[    1.009254][    T1] BPF:[119825] Invalid name_offset:2383660
+[    1.037693][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.061771][    T1] BPF:[119825] Invalid name_offset:2383660
+[    1.069185][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.077093][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.085130][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.092938][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.101078][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.165913][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.175709][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.190920][   T10] sunxi:twi_sunxi@2502000.twi0[ERR]: pinctrl_get failed
+[    1.198419][   T10] sunxi:twi_sunxi@2502000.twi0[ERR]: TWI failed to get resource
+[    1.210273][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.219928][    T1] BPF:[119824] Invalid name_offset:2383660
+[    1.358875][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.368828][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.377472][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.385268][    T1] BPF:[119831] Invalid name_offset:2383660
+[    1.392792][    T1] BPF:[119826] Invalid name_offset:2383660
+[    1.400127][    T1] BPF:[119824] Invalid name_offset:2383660
+[    1.406585][    T1] BOOTEVENT:      1406.584326: ON
+[    1.412833][    T1] BPF:[119825] Invalid name_offset:2383660
+[    1.429993][    T1] BPF:[119824] Invalid name_offset:2383660
+[    1.451209][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.478116][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.485957][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.496280][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.504588][    T1] sunxi-mmc 4021000.sdmmc: manual set ocr
+[    1.535912][   T10] axp2202_usb_power: axp2202-acin device is not configed, not use vbus-det
+[    1.535912][   T10] 
+[    1.547927][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 52, RE !!
+[    1.555629][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 52, RE !!
+[    1.555662][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.574078][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 5, RE !!
+[    1.581720][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 5, RE !!
+[    1.589337][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 5, RE !!
+[    1.596960][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 5, RE !!
+[    1.610445][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.619689][    T1] BPF:[119824] Invalid name_offset:2383660
+[    1.646386][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.654136][    T1] clk: failed to reparent bus-tcontv to pll-video0-4x: -22
+[    1.673544][    T1] [DISP FB]: fb_num 1 fb_format 0
+[    1.678837][    T1] [DISP FB]: fbinfo: fb: 0, disp: 0 channel: 1 layer: 0 zorder: 16 w: 1280 h: 720
+[    1.688801][    T1] [DISP FB]: fb_num 0 use rot 0 degree0
+[    1.694615][    T1] [DISP FB]: smooth display disp0: type4 mode10 disp1: type1 mode0
+[    1.706340][    T1] [DISP FB]: display logo on display 0 channel 1 layer 0 type 0
+[    1.714595][    T1] [DISP FB]: fb 0 vir 0x(____ptrval____) phy 0xff800000
+[    1.721645][    T1] [DISP FB]: platform_fb_post_init start
+[    1.731974][    T1] BPF:[119822] Invalid name_offset:2383660
+[    1.739577][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.746910][    T1] BPF:[119823] Invalid name_offset:2383660
+[    1.754701][    T1] [preinit] modules loaded ok=59 fail=0 at t=1196ms
+[    1.761641][    T1] [preinit] t=1203ms nvme0.state=(missing) parts=0 found=[] missing=[super,metadata,userdata]
+[    1.962337][   T10] sun55iw3-pinctrl 2000000.pinctrl: sunxi:pinctrl_sunxiunknown pin 
+[    1.970969][   T10] sun55iw3-pinctrl 2000000.pinctrl: sunxi:pinctrl_sunxiunknown pin 
+[    1.970987][   T10] sun55iw3-pinctrl 2000000.pinctrl: sunxi:pinctrl_sunxiunknown pin 
+[    1.973451][    T1] [preinit] t=1415ms nvme0.state=connecting parts=0 found=[] missing=[super,metadata,userdata]
+[    1.988000][   T10] sun55iw3-pinctrl 2000000.pinctrl: sunxi:pinctrl_sunxiunknown pin 
+[    1.988416][   T10] uart uart0: uart0 error to get fifo size property
+[    2.048354][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.056892][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.065474][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.073955][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.076007][    T1] [preinit] t=1519ms nvme0.state=live parts=28 found=[super,metadata,userdata] missing=[]
+[    2.092422][    T1] [preinit] t=1535ms READY state=live parts=28 found=[super,metadata,userdata] model=[SAMSUNG MZ9L4128HCHQ-00BH1]; exec Android init
+[    2.092610][    T1] [preinit] verified runtime nvme_core.io_timeout=30 s nvme0n1/queue/io_timeout=30000 ms
+[    2.118306][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.126590][    T1] [preinit] started post-boot helper pid=125
+[    2.126695][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.141590][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.150095][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.158397][    T1] init: alias lines in modules.alias must have 3 entries, not 5
+[    2.158569][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.166960][    T1] init: alias lines in modules.alias must have 3 entries, not 4
+[    2.182701][    T1] init: alias lines in modules.alias must have 3 entries, not 5
+[    2.191070][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.191164][    T1] init: alias lines in modules.alias must have 3 entries, not 4
+[    2.207098][    T1] init: alias lines in modules.alias must have 3 entries, not 5
+[    2.207820][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.215522][    T1] init: alias lines in modules.alias must have 3 entries, not 4
+[    2.232273][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.240743][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.249310][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.257809][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.266346][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.274856][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.283327][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.291777][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.300222][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.308647][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.317084][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.325540][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.333975][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.342402][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.350823][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.359221][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.359696][    T1] logwrapper: Cannot log to file /dev/fscklogs/log
+[    2.373894][    T1] logwrapper: 
+[    2.378470][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.386921][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.395342][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.403775][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.411387][    T1] init: Failed to copy /avb into /metadata/gsi/dsu/avb/: No such file or directory
+[    2.412196][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.429980][    C0] sunxi-mmc 4022000.sdmmc: smc 1 p2 err, cmd 1, RTO !!
+[    2.437560][  T123] sunxi-mmc 4022000.sdmmc: retry:set phase failed or over retry times
+[    2.446548][  T123] sunxi-mmc 4022000.sdmmc: retry:give up
+[    2.462131][    T1] init: [libfs_avb]: Error verifying vbmeta image: OK_NOT_SIGNED
+[    2.492452][    T1] logwrapper: Cannot log to file /dev/fscklogs/log
+[    2.493972][  T175] logwrapper: executing /system/bin/e2fsck failed: No such file or directory
+[    2.499600][    T1] logwrapper: 
+[    2.509238][  T175] logwrapper: 
+[    2.521897][  T179] logwrapper: executing /system/bin/newfs_msdos failed: No such file or directory
+[    2.532080][  T179] logwrapper: 
+[    2.693511][    T1] init: Could not update logical partition
+[    2.701396][    T1] init: Failed to open package /system/etc/selinux/apex/SEPolicy.zip: No such file or directory
+[    3.016972][    T1] init: Init cannot set 'ro.boot.selinux' to 'enforcing': Read-only property was already set
+[    3.028263][    T1] init: Init cannot set 'ro.boot.slot_suffix' to '_a': Read-only property was already set
+[    3.039514][    T1] init: Init cannot set 'ro.boot.verifiedbootstate' to 'orange': Read-only property was already set
+[    3.064330][    T1] init: Could not set 'ro.boot.dynamic_partitions' to 'true' while loading .prop filesRead-only property was already set
+[    3.078300][    T1] init: Could not set 'ro.boot.dynamic_partitions_retrofit' to 'true' while loading .prop filesRead-only property was already set
+[    3.255531][  T183] linkerconfig: Unable to access VNDK APEX at path: /apex/com.android.vndk.v33: No such file or directory
+[    3.268464][  T183] linkerconfig: Unable to access VNDK APEX at path: /apex/com.android.vndk.v33: No such file or directory
+[    3.357896][  T185] apexd: Failed to scan /system_ext/apex : Can't open /system_ext/apex for reading : No such file or directory
+[    3.371157][  T185] apexd: Failed to scan /product/apex : Can't open /product/apex for reading : No such file or directory
+[    3.383759][  T185] apexd: Failed to scan /vendor/apex : Can't open /vendor/apex for reading : No such file or directory
+[    3.803508][  T182] BPF:[119823] Invalid name_offset:2383660
+[    3.810506][  T182] sunxi-rfkill soc@3000000:rfkill: get gpio chip_en failed
+[    4.013804][  T181] init: Unable to set property 'ro.logd.kernel' from uid:1036 gid:1036 pid:203: Read-only property was already set
+console:/ $ [    4.075173][  T213] treadahead: system/core/treadahead/readahead-blocks.c:process_files:122:Attempting to load list: /treadahead/readahead_file_offset
+[    4.333409][    T1] init: [libfs_mgr]fs_mgr_do_resize: Reszie /dev/block/by-name/userdata as '0'
+[    4.344770][    T1] init: [libfs_mgr]mount_with_alternatives(): skipping mount due to invalid magic, mountpoint=/data blk_dev=/dev/block/nvme0n1p28 rec[6].fs_type=f2fs
+[    5.581825][    T1] init: Control message: Could not find 'aidl/android.system.keystore2.IKeystoreService/default' for ctl.interface_start from pid: 205 (/system/bin/servicemanager)
+[    5.622446][  T182] BPF:[119822] Invalid name_offset:2383660
+[    5.781310][  T217] vold: keystore2 Keystore earlyBootEnded returned service specific error: -68
+[    5.832458][  T216] logd: FrameworkListener: read() failed (Connection reset by peer)
+[    6.786933][  T284] LibBpfLoader: non-optional program failed to load.
+[    6.794681][  T284] LibBpfLoader: Failed to load programs, loadCodeSections ret=-1
+[    6.803337][  T284] bpfloader: Failed to load object: /system/etc/bpf/fuse_media.o, ret: Operation not permitted
+[    7.007621][  T182] BPF:[119822] Invalid name_offset:2383660
+[    7.018934][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.035782][  T182] BPF:[119824] Invalid name_offset:2383660
+[    7.056695][  T295] BPF:[119822] Invalid name_offset:2383660
+[    7.065812][  T182] [VIN_ERR]failed to get vipp16 IRQ resource
+[    7.065923][  T295] BPF:[119823] Invalid name_offset:2383660
+[    7.079554][  T182] [VIN_ERR]failed to get vipp17 IRQ resource
+[    7.093819][  T182] [VIN_ERR]registering imx219, No such device!
+[    7.112030][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.119188][  T182] sunxi:hdmi20:[ERR]: [error] _aw_hdmi_dts_parse_pin_config: ddc can not get pinctrl
+[    7.132865][  T182] BPF:[119822] Invalid name_offset:2383660
+[    7.142053][  T182] BPF:[119822] Invalid name_offset:2383660
+[    7.149896][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.157583][  T182] BPF:[119822] Invalid name_offset:2383660
+[    7.165121][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.175833][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.184864][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.193719][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.200851][  T182] sunxi:sound-codec-hdmi:[ERR]: 90 sunxi_hdmi_extcon_init(): get extcon failed
+[    7.210792][  T182] sunxi:sound-codec-hdmi:[ERR]: 407 sunxi_codec_dev_probe(): hdmi extcon init failed
+[    7.221293][  T182] sunxi:sound-codec-hdmi:[ERR]: 418 sunxi_codec_dev_probe(): register codec-hdmi success
+[    7.234022][  T182] BPF:[119829] Invalid name_offset:2383660
+[    7.242376][  T182] BPF:[119823] Invalid name_offset:2383660
+[    7.250006][  T182] debugfs: Directory '7114000.i2s2_plat' with parent 'sndhdmi' already present!
+[    7.580080][  T344] BPF:[119826] Invalid name_offset:2383660
+[    7.607860][  T344] BPF:[119822] Invalid name_offset:2383660
+[    7.621964][    T1] init: Control message: Could not find 'vendor.display.config@1.0::IDisplayConfig/default' for ctl.interface_start from pid: 206 (/system/bin/hwservicemanager)
+[    7.643363][    T1] init: Control message: Could not find 'vendor.display.config@1.0::IDisplayConfig/default' for ctl.interface_start from pid: 206 (/system/bin/hwservicemanager)
+[    7.673139][  T344] ERROR! get gsensor_para failed, func:sunxi_gsensor_startup, line:307
+[    7.731291][  T344] BPF:[119822] Invalid name_offset:2383660
+[    7.738513][  T344] ERROR! get mag sensor_para failed, func:sunxi_mag_sensor_startup, line:774
+[    7.797185][  T182] BPF:[119822] Invalid name_offset:2383660
+[    7.803933][  T344] BPF:[119823] Invalid name_offset:2383660
+[    7.811286][  T344] ERROR! get gsensor_para failed, func:sunxi_gsensor_startup, line:307
+[    7.990127][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.003575][  T182] BPF:[119824] Invalid name_offset:2383660
+[    8.022432][  T182] BPF:[119822] Invalid name_offset:2383660
+[    8.222799][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.231141][  T182] [G2D] mbus clocK get error!
+[    8.242913][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.374779][  T182] BPF:[119825] Invalid name_offset:2383660
+[    8.383957][  T182] BPF:[119822] Invalid name_offset:2383660
+[    8.399105][  T182] BPF:[119822] Invalid name_offset:2383660
+[    8.410397][  T182] BPF:[119822] Invalid name_offset:2383660
+[    8.426177][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.434810][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.445547][  T182] BPF:[119826] Invalid name_offset:2383660
+[    8.454223][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.462472][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.472157][  T182] BPF:[119822] Invalid name_offset:2383660
+[    8.534296][  T182] BPF:[119827] Invalid name_offset:2383682
+[    8.542878][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.553802][  T182] BPF:[119825] Invalid name_offset:2383660
+[    8.572407][  T182] BPF:[119824] Invalid name_offset:2383660
+[    8.580221][  T182] BPF:[119823] Invalid name_offset:2383660
+[    8.587017][  T182] dram_clk:1200
+[    8.590788][  T182] dram_div:0x1f0b0503
+[    8.595369][  T182] BPF:[119823] Invalid name_offset:2383660
+[    9.138189][    T1] init: Could not start service 'up_eth0' as part of class 'main': File /system/bin(labeled "u:object_r:system_file:s0") has incorrect label or no domain transition from u:r:init:s0 to another SELinux domain defined. Have you configured your service correctly? https://source.android.com/security/selinux/device-policy#label_new_services_and_address_denials. Note: this error shows up even in permissive mode in order to make auditing denials possible.
+[    9.185500][    T1] init: Could not start service 'up_eth1' as part of class 'main': File /system/bin(labeled "u:object_r:system_file:s0") has incorrect label or no domain transition from u:r:init:s0 to another SELinux domain defined. Have you configured your service correctly? https://source.android.com/security/selinux/device-policy#label_new_services_and_address_denials. Note: this error shows up even in permissive mode in order to make auditing denials possible.
+[   10.141759][  T125] [preinit] post-boot helper: enabling ADB over TCP port 5555
+[   11.151630][  T125] [preinit] post-boot helper: powering AIC8800 and rescanning SDIO
+[   11.697409][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 52, RTO !!
+[   11.706037][    C0] sunxi-mmc 4021000.sdmmc: smc 0 p1 err, cmd 52, RTO !!
+[   11.873595][  T125] [preinit] post-boot helper: AIC8800 SDIO enumerated; Wi-Fi HAL loads aic8800_fdrv
+[   13.032550][    C2] aicbsp: err:<aicwf_sdio_bus_pwrctl,1256>: bus down
+[   18.451658][  T182] BPF:[119824] Invalid name_offset:2383660
+[   18.458770][  T182] ERROR! get ctp_para failed, func:sunxi_ctp_startup, line:62
+[   18.467057][  T182] startup: ctp_startup err.
+[   18.514137][  T182] BPF:[119822] Invalid name_offset:2383660
+[   18.521330][  T182] ERROR! get hall_para failed, func:switch_init, line:236
+[   18.586491][  T182] BPF:[119823] Invalid name_offset:2383660
+[   18.607213][  T182] BPF:[119824] Invalid name_offset:2383660
+[   18.979816][ T1031] BOOTEVENT:     18979.813676: OFF
+[   19.066676][ T1137] audit: rate limit exceeded

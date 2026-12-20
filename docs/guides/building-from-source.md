@@ -1,6 +1,6 @@
-# How-To: Build from Source (R5)
+# How-To: Build from Source (R6)
 
-This guide covers reproducing the verified **R5** binaries from source: U-Boot, the 16 MiB SPI NOR image, the `preinit_waitdrive` wrapper and Android slot-A boot images, the SPI flasher images, `vbmeta_a`, and `a5e_mtd_tool`.
+This guide covers reproducing the verified **R6** binaries from source: U-Boot (same bytes as R5), the 16 MiB SPI NOR image, the R6 `preinit_waitdrive` wrapper and Android slot-A boot images, the clean full 128 GB NVMe image, the SPI flasher images, `vbmeta_a`, and `a5e_mtd_tool`.
 
 > **Portability note:** Several helper scripts in [`../../scripts/`](../../scripts/README.md) embed the original maintainer paths (`C:\Users\Admin\Desktop\Cubie-A5E-NVMe`, `C:\Users\Admin\Documents\Codex\2026-12-18\r\outputs\a5e-spi-r2`, `/home/dinhcap/cubie/...`). Update those paths if running them directly from this repository.
 
@@ -118,14 +118,21 @@ Using `release/spi/cubie-a5e-spinor-r5.img` (or R4 `533eee13…`) as the parent 
 
 ## 3. Rebuild `preinit_waitdrive`, `init_boot_a`, and `vendor_boot_a`
 
-The production `/init` wrapper source is [`../../patches/android/stockabi-nvme-diag/preinit_waitdrive.c`](../../patches/android/stockabi-nvme-diag/preinit_waitdrive.c) (with the runtime queue timeout restoration patch also archived at [`../../patches/android/kernel/waitdrive-restore-queue-timeout.patch`](../../patches/android/kernel/waitdrive-restore-queue-timeout.patch)).
+The production `/init` wrapper source is [`../../patches/android/stockabi-nvme-diag/preinit_waitdrive.c`](../../patches/android/stockabi-nvme-diag/preinit_waitdrive.c) (`1d60620a…`, binary `cd43ba4a…`; with the runtime queue timeout restoration patch also archived at [`../../patches/android/kernel/waitdrive-restore-queue-timeout.patch`](../../patches/android/kernel/waitdrive-restore-queue-timeout.patch)).
 
 `preinit_waitdrive` performs:
 1. Sets boot-only 2 s `nvme_core.io_timeout`.
 2. Loads 59 vendor modules (stock list minus `sunxi_pd_test.ko`).
 3. Waits for `nvme0` `live`, PM9B1 model, and `super` / `metadata` / `userdata` partitions.
 4. Restores and readback-verifies `nvme_core.io_timeout=30` (s) and `/sys/block/nvme0n1/queue/io_timeout=30000` (ms); fatal-reboots on mismatch.
-5. Execs `/system/bin/init` → `/init.android`.
+5. Unmounts `/wait-sys`, forks the **R6 `post_boot_helper`**, and execs `/system/bin/init` → `/init.android`:
+   - `setsid()`, `sleep(8)` (past Android init's early mount-relocation pass).
+   - Mounts `/hproc` (`proc`) in the shared namespace to reach `/hproc/1/root/...` after `SwitchRoot()`.
+   - Sends legacy 128-byte property-service messages to `/hproc/1/root/dev/socket/property_service` (`persist.adb.tcp.port=5555`, `service.adb.tcp.port=5555`, `ctl.restart=adbd`), then restarts `adbd` once `/apex/com.android.adbd/bin/adbd` appears.
+   - Powers AIC8800 (`power_state=1` → 0.5 s → `scan_device=1`), waits for SDIO enumeration, and **leaves `aic8800_fdrv.ko` loading to the Android Wi-Fi HAL**.
+   - Unmounts `/hproc` and calls `_exit(0)`.
+
+**Constraints if modifying `post_boot_helper`:** do not mount `/hproc` before ~8 s (causes Android init `Unable to move mount` `InitFatalReboot`), do not `unshare(CLONE_NEWNS)` (hides later `/dev`/`/system`/`/vendor_dlkm` mounts), do not `chroot` before `SwitchRoot`, and do not `insmod aic8800_fdrv.ko` (Wi-Fi HAL fails with `EEXIST`).
 
 After adjusting paths in [`../../scripts/build_bootstrap_waitdrive.sh`](../../scripts/build_bootstrap_waitdrive.sh), run in WSL:
 
@@ -160,7 +167,19 @@ DTB source: [`../../patches/android/sd-bootstrap/slot-b-rev1/dtb-slot-a-gen2-cld
 
 ---
 
-## 6. Build `a5e_mtd_tool`
+## 6. Build and validate the clean full 128 GB NVMe image (R6)
+
+Three scripts in [`../../scripts/`](../../scripts/README.md) produce the clean sparse raw image and compressed Android sparse asset hosted on GitHub Release `r6`:
+
+- `scripts/build_clean_nvme_image.py` — copies GPT + stock `super` / `dtbo_a` / `vbmeta_system_a` / `vbmeta_vendor_a`, writes the 5 R6 slot-A images, and leaves `misc`, `metadata`, `media_data`, `userdata`, slot B, and bootloader partitions as sparse all-zero holes.
+- `scripts/make_sparse_simg.py` — converts the 128 GB NTFS sparse raw image into an Android sparse image (`.simg`, 76 chunks, ~3.87 GB payload) before gzip compression (`.simg.gz`, ~1.91 GiB).
+- `scripts/restore_sparse_image.py` — self-contained cross-platform decoder (`.simg.gz` → sparse raw disk image).
+
+Validate the generated raw image with `validate_android_gpt.py --min-userdata 1G` (expected `OK (0 warning(s))`, reference log in [`../../release/full/clean-gpt-validation.txt`](../../release/full/clean-gpt-validation.txt)) and verify round-trip decode hashes for slot A and `super`.
+
+---
+
+## 7. Build `a5e_mtd_tool`
 
 The prebuilt static AArch64 binary is committed at [`../../scripts/a5e_mtd_tool`](../../scripts/a5e_mtd_tool) (`9b2ae59f…`). To rebuild from [`../../scripts/a5e_mtd_tool.c`](../../scripts/a5e_mtd_tool.c):
 
@@ -170,17 +189,23 @@ aarch64-linux-gnu-gcc -O2 -Wall -Wextra -static -o a5e_mtd_tool scripts/a5e_mtd_
 
 ---
 
-## Verified R5 artifact hashes
+## Verified R6 artifact hashes
 
 | Artifact | SHA-256 |
 |---|---|
-| `release/spi/cubie-a5e-spinor-r5.img` | `a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93` |
+| `release/spi/cubie-a5e-spinor-r6.img` *(same bytes as R5)* | `a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93` |
 | `patches/uboot/R5/u-boot.bin` | `490db1141e1ebeb43bb837748c41bdffb2e22c739d38f0766374998bfeb2f037` |
 | `patches/uboot/R5/u-boot.dtb` | `0ecc752b22d53462e44a15eb40ad72e367758268a575602b1d6c15a5d0a3f43e` |
 | `pack/env.bin` (`env-nvme-ll4-bd2.fex`) | `ab46f10a6efcca66215bbd274aab996d6f40f990027c38fbe53f539b023cfe94` |
 | `release/nvme-slot-a/env_a.img` | `ed28bffd64df28f7f3288a3e7c84605a1560f372a5cf2eb0e53c04817e3086a1` |
 | `release/nvme-slot-a/boot_a.img` | `c96ddaae35002507710ba02069d73ff07a9fd4b5ad1a2122ef8b6033fd0b7673` |
-| `release/nvme-slot-a/vendor_boot_a.img` | `e80bc59ec0ade55095fb2955a00f0d6a4c6cb4297af7bdf802ce5e46269b30a4` |
-| `release/nvme-slot-a/init_boot_a.img` | `5fc54f96cecf7a1a39ff7688bf6b090acbdd39cc58ed99a3ba18c7e9e1ee3562` |
-| `release/nvme-slot-a/vbmeta_a.img` | `dc8d4d5b56abdc9a242971ea13ca8b1b6b7cafc127d24c3783a9143de21e2c54` |
+| `release/nvme-slot-a/vendor_boot_a.img` *(R6)* | `5299df576a4d07e4e5fb8558bf71946252b56e25efc879ad7f2ca965ba7255be` |
+| `release/nvme-slot-a/init_boot_a.img` *(R6)* | `fb7f099f4bd365e510e33b9f3c7c057e195708542421f832c5072874324681ec` |
+| `release/nvme-slot-a/vbmeta_a.img` *(R6)* | `ffb7d8863800022e33fd05825396a5c5e4bffc3419ab4542e09c12cca2e9aec4` |
+| `patches/android/stockabi-nvme-diag/preinit_waitdrive.c` *(R6)* | `1d60620a318d7e85f6f40bf7e6c444d5e3180172ab1a7cb5891fe9447380d71a` |
+| `patches/android/stockabi-nvme-diag/preinit_waitdrive.aarch64` *(R6)* | `cd43ba4a1e3896b77889073b6be44396167f9c7b8b7bd682bc173346453085c0` |
 | `scripts/a5e_mtd_tool` | `9b2ae59f1c137d0e43ec4833cc5273a7fa2886770eee0ce1919268c6d3cc4161` |
+| `scripts/restore_sparse_image.py` | `e56ef4285064f1afecdb2c0547e7718d2927e0d48eca31eac724c3e43b4102d3` |
+| `android13-nvme-128g-r6-clean.simg.gz` *(GitHub `r6`)* | `a2acb255464d48f99c1e93f7b05d127d73742abfcb7a38b8a6ad047a57b681d7` |
+| `android13-nvme-128g-r6-clean.simg` *(not uploaded)* | `c92d2881dbd0d797ca2045f3f61a60d26fadc2e117943c96466ef99ebcc64e98` |
+| `android13-nvme-128g-r6-clean.raw` *(logical, not uploaded)* | `fae85e8aa5a81c3e573abd9ff48a1737c8e1738d20d164222a6cb0f894517d5f` |

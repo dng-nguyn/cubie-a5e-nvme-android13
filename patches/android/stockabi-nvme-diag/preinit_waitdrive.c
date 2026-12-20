@@ -27,15 +27,21 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <sched.h>
+#include <signal.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
+#include <sys/un.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -205,6 +211,147 @@ static int load_one(const char *name)
 	close(fd);
 	errno = saved;
 	return rc;
+}
+
+static int path_exists(const char *path)
+{
+	return access(path, F_OK) == 0;
+}
+
+static int wait_path(const char *path, int ms)
+{
+	int i;
+
+	for (i = 0; i < ms / 100; i++) {
+		if (path_exists(path))
+			return 1;
+		usleep(100 * 1000);
+	}
+	return 0;
+}
+
+static int dir_has_entry(const char *path)
+{
+	DIR *d = opendir(path);
+	struct dirent *de;
+	int found = 0;
+
+	if (!d)
+		return 0;
+	while ((de = readdir(d)) != NULL) {
+		if (de->d_name[0] != '.') {
+			found = 1;
+			break;
+		}
+	}
+	closedir(d);
+	return found;
+}
+
+/* Legacy Android property service protocol: cmd (u32) + name[32] + value[92]. */
+struct prop_msg {
+	uint32_t cmd;
+	char name[32];
+	char value[92];
+};
+
+static int set_android_prop(const char *name, const char *value)
+{
+	struct sockaddr_un sa;
+	struct prop_msg msg;
+	int fd, rc;
+
+	fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return -1;
+	memset(&sa, 0, sizeof(sa));
+	sa.sun_family = AF_UNIX;
+	strncpy(sa.sun_path, "/hproc/1/root/dev/socket/property_service",
+		sizeof(sa.sun_path) - 1);
+	if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
+		close(fd);
+		return -1;
+	}
+	memset(&msg, 0, sizeof(msg));
+	msg.cmd = 1; /* PROP_MSG_SETPROP */
+	strncpy(msg.name, name, sizeof(msg.name) - 1);
+	strncpy(msg.value, value, sizeof(msg.value) - 1);
+	rc = (int)write(fd, &msg, sizeof(msg));
+	close(fd);
+	return rc == (int)sizeof(msg) ? 0 : -1;
+}
+
+/*
+ * Short-lived root helper forked just before exec of Android init.
+ *
+ * The wrapper runs in the initial ramdisk root. Android's first-stage init
+ * later performs SwitchRoot(), so the helper's own root keeps only the hidden
+ * first_stage_ramdisk directory. Mount a private procfs and reach the live
+ * Android root through /hproc/1/root/... (the magic link follows PID 1's
+ * current root on every access; no chroot/exec is needed).
+ *
+ * Once Android has finished booting, enable ADB over TCP through the property
+ * service socket, then power the AIC8800 Wi-Fi chip, rescan SDIO and load
+ * aic8800_fdrv.ko. The SDIO host probes before the chip is powered, so the
+ * one-shot early-boot wireless_hwinfo never sees an SDIO ID and never loads
+ * the driver; this reproduces the verified manual sequence.
+ */
+static void post_boot_helper(void)
+{
+	int i;
+
+	setsid();
+	/* Android's first-stage init scans and relocates early mounts right at
+	 * startup; a visible /hproc mount then makes it abort. Wait until that
+	 * pass is over, then mount procfs in the shared namespace (needed so
+	 * /hproc/1/root/... sees Android's mounted /dev, /system, /vendor_dlkm).
+	 * Unmount it again before exiting. */
+	sleep(8);
+	mkdir("/hproc", 0755);
+	if (mount("proc", "/hproc", "proc", 0, NULL) != 0) {
+		msg("post-boot helper: proc mount failed errno=%d", errno);
+		_exit(0);
+	}
+
+	/* Property service and adbd become available early in second stage. */
+	for (i = 0; i < 300; i++) {
+		if (path_exists("/hproc/1/root/dev/socket/property_service"))
+			break;
+		usleep(100 * 1000);
+	}
+	msg("post-boot helper: enabling ADB over TCP port 5555");
+	if (set_android_prop("persist.adb.tcp.port", "5555") != 0)
+		msg("post-boot helper: persist.adb.tcp.port failed errno=%d", errno);
+	if (set_android_prop("service.adb.tcp.port", "5555") != 0)
+		msg("post-boot helper: service.adb.tcp.port failed errno=%d", errno);
+	if (set_android_prop("ctl.restart", "adbd") != 0)
+		msg("post-boot helper: ctl.restart adbd failed errno=%d", errno);
+	if (wait_path("/hproc/1/root/apex/com.android.adbd/bin/adbd", 30000)) {
+		usleep(1000 * 1000);
+		if (set_android_prop("ctl.restart", "adbd") != 0)
+			msg("post-boot helper: second ctl.restart adbd failed errno=%d", errno);
+	}
+
+	if (!wait_path("/hproc/1/root/vendor_dlkm/lib/modules/aic8800_fdrv.ko", 30000)) {
+		msg("post-boot helper: aic8800_fdrv.ko not found; skipping Wi-Fi");
+		umount2("/hproc", MNT_DETACH);
+		_exit(0);
+	}
+	msg("post-boot helper: powering AIC8800 and rescanning SDIO");
+	write_str_file("/hproc/1/root/sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/power_state", "1");
+	usleep(500 * 1000);
+	write_str_file("/hproc/1/root/sys/devices/virtual/misc/sunxi-wlan/rf-ctrl/scan_device", "1");
+	for (i = 0; i < 80; i++) {
+		if (dir_has_entry("/hproc/1/root/sys/bus/sdio/devices"))
+			break;
+		usleep(100 * 1000);
+	}
+	if (dir_has_entry("/hproc/1/root/sys/bus/sdio/devices"))
+		msg("post-boot helper: AIC8800 SDIO enumerated; Wi-Fi HAL loads aic8800_fdrv");
+	else
+		msg("post-boot helper: AIC8800 SDIO card did not enumerate");
+	umount2("/hproc", MNT_DETACH);
+	_exit(0);
 }
 
 /*
@@ -489,6 +636,20 @@ int main(int argc, char **argv)
 
 	umount2(WAIT_SYS, MNT_DETACH);
 	rmdir(WAIT_SYS);
+
+	{
+		/* Fork a short-lived root helper to enable ADB over TCP and load the
+		 * AIC8800 Wi-Fi driver once Android has finished booting. */
+		pid_t hp = fork();
+		if (hp == 0) {
+			post_boot_helper();
+			_exit(0);
+		} else if (hp > 0) {
+			msg("started post-boot helper pid=%d", (int)hp);
+		} else {
+			msg("warning: could not fork post-boot helper errno=%d", errno);
+		}
+	}
 
 	{
 		/* Never include "/init": that is this wrapper and would restart the

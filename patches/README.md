@@ -77,20 +77,26 @@ Top-level patches and target repos:
 
 ### `android/stockabi-nvme-diag/` — production wrapper source
 
-- `preinit_waitdrive.c` — **production `/init` wrapper** (`8b9dc3f7…`): sets boot-only 2 s
-  NVMe timeout, loads 59 vendor modules, waits for `nvme0` live + `super`/`metadata`/`userdata`
-  partitions + PM9B1 model, restores & readback-verifies both runtime timeouts
-  (`nvme_core.io_timeout=30`, `nvme0n1/queue/io_timeout=30000`), execs `/system/bin/init`
-  then `/init.android`, fatal-reboots on any failure.
-- `preinit_waitdrive.aarch64` — static AArch64 binary (`0741c76a…`).
+- `preinit_waitdrive.c` — **R6 production `/init` wrapper** (`1d60620a…`): sets boot-only 2 s
+  NVMe timeout, loads 59 vendor modules (excludes `sunxi_pd_test.ko`), waits for `nvme0`
+  live + `super`/`metadata`/`userdata` partitions + PM9B1 model, restores & readback-verifies
+  both runtime timeouts (`nvme_core.io_timeout=30`, `nvme0n1/queue/io_timeout=30000`),
+  unmounts `/wait-sys`, forks the **R6 `post_boot_helper`** (8 s delayed `/hproc` mount,
+  legacy property-socket write for `persist.adb.tcp.port=5555` / `service.adb.tcp.port=5555`
+  / `ctl.restart=adbd`, AIC8800 `power_state=1` + SDIO scan — **does not `insmod aic8800_fdrv.ko`**,
+  Android's Wi-Fi HAL loads it), execs `/system/bin/init` then `/init.android`, and
+  fatal-reboots on any failure.
+- `preinit_waitdrive.aarch64` — static AArch64 binary (`cd43ba4a…`).
 - `preinit_wait.c`, `preinit_wait.aarch64`, `preinit_delay.c`, `init.c`, `build.sh`,
-  `hashes.txt` — earlier wrapper revisions and build helper for history.
+  `hashes.txt` — earlier wrapper revisions and build helper for history (note: `hashes.txt`
+  records the original `init.c` diag hashes; R5/R6 `preinit_waitdrive` hashes are tracked in
+  `sd-bootstrap/slot-b-rev1/hashes.txt`).
 
 ### `android/sd-bootstrap/slot-b-rev1/`
 
 - `dtb-slot-a-gen2-cldo1on.dts` — production DTB source: Gen2 ×1, `regulator-always-on` on
   `axp2202-cldo1` (+ dcdc4/cldo4/vmid), PCIe/PHY power.
-- `hashes.txt` — full slot-B / NVMe image hash list.
+- `hashes.txt` — full slot-B / NVMe / R6 image hash list.
 - `modules.load-nommc`, `modules.load-trimmed` — module list variants used in development
   (production uses the 59-module list = stock minus `sunxi_pd_test.ko`).
 

@@ -1,0 +1,194 @@
+
+== Cubie A5E Android NVMe GPT validation ==
+      tool=validate_android_gpt.py version=1.0 generated=2026-12-20T12:16:43Z
+      reference target: Samsung PM991a M.2 2230; LBA format 0 expects 512-byte logical sectors
+      path=D:\Cubie-A5E-NVMe\images\android13-nvme-128g-r6-clean.raw size=128035676160 (119.243 GiB) base_offset=0x0
+      detected sector size=512 requested=auto
+[PASS] GPT logical sector size detected: 512
+[PASS] 512e (512-byte logical sectors): detected=512, expected 512; 4Kn is not supported by Android here
+[PASS] logical size multiple of sector: 128035676160 % 512
+
+== GPT headers ==
+      revision=0x10000 header_size=92 my_lba=1 alternate_lba=250069679
+      first_usable=0x22 last_usable=0xee7c28e entries=128 x 128
+[PASS] GPT signature: b'EFI PART'
+[PASS] GPT revision 1.0: 0x10000
+[PASS] GPT header size 92: 92
+[PASS] GPT header CRC32
+[PASS] my_lba == 1: 1
+[PASS] alternate_lba == last sector: 250069679 vs 250069679
+[PASS] entry array inside disk: lba=2 entries=32
+[PASS] GPT entries CRC32
+[PASS] backup GPT present: required for a normal NVMe GPT
+[PASS] backup GPT entries CRC32
+
+== Protective MBR ==
+[PASS] MBR signature: 55aa
+[PASS] protective MBR type 0xEE: {'start_lba': 1, 'sectors': 250069679}
+[PASS] protective MBR starts at LBA 1: 1
+
+== Partitions ==
+      #   name               size       first_lba    last_lba     align    type
+      0   bootloader_a       32.000 MiB 0x2000       0x11fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'bootloader_a' start 1 MiB aligned: byte offset 0x400000
+[PASS] partition 'bootloader_a' non-empty: 33554432
+[PASS] partition 'bootloader_a' inside usable range: 0x2000..0x11fff usable 0x22..0xee7c28e
+[PASS] partition 'bootloader_a' within disk: end=0x2400000 disk=0x1dcf856000
+      1   bootloader_b       32.000 MiB 0x12000      0x21fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'bootloader_b' start 1 MiB aligned: byte offset 0x2400000
+[PASS] partition 'bootloader_b' non-empty: 33554432
+[PASS] partition 'bootloader_b' inside usable range: 0x12000..0x21fff usable 0x22..0xee7c28e
+[PASS] partition 'bootloader_b' within disk: end=0x4400000 disk=0x1dcf856000
+      2   env_a              256.000 KiB 0x22000      0x221ff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'env_a' start 1 MiB aligned: byte offset 0x4400000
+[PASS] partition 'env_a' non-empty: 262144
+[PASS] partition 'env_a' inside usable range: 0x22000..0x221ff usable 0x22..0xee7c28e
+[PASS] partition 'env_a' within disk: end=0x4440000 disk=0x1dcf856000
+      3   env_b              256.000 KiB 0x22800      0x229ff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'env_b' start 1 MiB aligned: byte offset 0x4500000
+[PASS] partition 'env_b' non-empty: 262144
+[PASS] partition 'env_b' inside usable range: 0x22800..0x229ff usable 0x22..0xee7c28e
+[PASS] partition 'env_b' within disk: end=0x4540000 disk=0x1dcf856000
+      4   boot_a             64.000 MiB 0x23000      0x42fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'boot_a' start 1 MiB aligned: byte offset 0x4600000
+[PASS] partition 'boot_a' non-empty: 67108864
+[PASS] partition 'boot_a' inside usable range: 0x23000..0x42fff usable 0x22..0xee7c28e
+[PASS] partition 'boot_a' within disk: end=0x8600000 disk=0x1dcf856000
+      5   boot_b             64.000 MiB 0x43000      0x62fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'boot_b' start 1 MiB aligned: byte offset 0x8600000
+[PASS] partition 'boot_b' non-empty: 67108864
+[PASS] partition 'boot_b' inside usable range: 0x43000..0x62fff usable 0x22..0xee7c28e
+[PASS] partition 'boot_b' within disk: end=0xc600000 disk=0x1dcf856000
+      6   vendor_boot_a      32.000 MiB 0x63000      0x72fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vendor_boot_a' start 1 MiB aligned: byte offset 0xc600000
+[PASS] partition 'vendor_boot_a' non-empty: 33554432
+[PASS] partition 'vendor_boot_a' inside usable range: 0x63000..0x72fff usable 0x22..0xee7c28e
+[PASS] partition 'vendor_boot_a' within disk: end=0xe600000 disk=0x1dcf856000
+      7   vendor_boot_b      32.000 MiB 0x73000      0x82fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vendor_boot_b' start 1 MiB aligned: byte offset 0xe600000
+[PASS] partition 'vendor_boot_b' non-empty: 33554432
+[PASS] partition 'vendor_boot_b' inside usable range: 0x73000..0x82fff usable 0x22..0xee7c28e
+[PASS] partition 'vendor_boot_b' within disk: end=0x10600000 disk=0x1dcf856000
+      8   init_boot_a        8.000 MiB  0x83000      0x86fff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'init_boot_a' start 1 MiB aligned: byte offset 0x10600000
+[PASS] partition 'init_boot_a' non-empty: 8388608
+[PASS] partition 'init_boot_a' inside usable range: 0x83000..0x86fff usable 0x22..0xee7c28e
+[PASS] partition 'init_boot_a' within disk: end=0x10e00000 disk=0x1dcf856000
+      9   init_boot_b        8.000 MiB  0x87000      0x8afff      ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'init_boot_b' start 1 MiB aligned: byte offset 0x10e00000
+[PASS] partition 'init_boot_b' non-empty: 8388608
+[PASS] partition 'init_boot_b' inside usable range: 0x87000..0x8afff usable 0x22..0xee7c28e
+[PASS] partition 'init_boot_b' within disk: end=0x11600000 disk=0x1dcf856000
+      10  super              3.500 GiB  0x8b000      0x78afff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'super' start 1 MiB aligned: byte offset 0x11600000
+[PASS] partition 'super' non-empty: 3758096384
+[PASS] partition 'super' inside usable range: 0x8b000..0x78afff usable 0x22..0xee7c28e
+[PASS] partition 'super' within disk: end=0xf1600000 disk=0x1dcf856000
+      11  misc               16.000 MiB 0x78b000     0x792fff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'misc' start 1 MiB aligned: byte offset 0xf1600000
+[PASS] partition 'misc' non-empty: 16777216
+[PASS] partition 'misc' inside usable range: 0x78b000..0x792fff usable 0x22..0xee7c28e
+[PASS] partition 'misc' within disk: end=0xf2600000 disk=0x1dcf856000
+      12  vbmeta_a           128.000 KiB 0x793000     0x7930ff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_a' start 1 MiB aligned: byte offset 0xf2600000
+[PASS] partition 'vbmeta_a' non-empty: 131072
+[PASS] partition 'vbmeta_a' inside usable range: 0x793000..0x7930ff usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_a' within disk: end=0xf2620000 disk=0x1dcf856000
+      13  vbmeta_b           128.000 KiB 0x793800     0x7938ff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_b' start 1 MiB aligned: byte offset 0xf2700000
+[PASS] partition 'vbmeta_b' non-empty: 131072
+[PASS] partition 'vbmeta_b' inside usable range: 0x793800..0x7938ff usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_b' within disk: end=0xf2720000 disk=0x1dcf856000
+      14  vbmeta_system_a    64.000 KiB 0x794000     0x79407f     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_system_a' start 1 MiB aligned: byte offset 0xf2800000
+[PASS] partition 'vbmeta_system_a' non-empty: 65536
+[PASS] partition 'vbmeta_system_a' inside usable range: 0x794000..0x79407f usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_system_a' within disk: end=0xf2810000 disk=0x1dcf856000
+      15  vbmeta_system_b    64.000 KiB 0x794800     0x79487f     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_system_b' start 1 MiB aligned: byte offset 0xf2900000
+[PASS] partition 'vbmeta_system_b' non-empty: 65536
+[PASS] partition 'vbmeta_system_b' inside usable range: 0x794800..0x79487f usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_system_b' within disk: end=0xf2910000 disk=0x1dcf856000
+      16  vbmeta_vendor_a    64.000 KiB 0x795000     0x79507f     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_vendor_a' start 1 MiB aligned: byte offset 0xf2a00000
+[PASS] partition 'vbmeta_vendor_a' non-empty: 65536
+[PASS] partition 'vbmeta_vendor_a' inside usable range: 0x795000..0x79507f usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_vendor_a' within disk: end=0xf2a10000 disk=0x1dcf856000
+      17  vbmeta_vendor_b    64.000 KiB 0x795800     0x79587f     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'vbmeta_vendor_b' start 1 MiB aligned: byte offset 0xf2b00000
+[PASS] partition 'vbmeta_vendor_b' non-empty: 65536
+[PASS] partition 'vbmeta_vendor_b' inside usable range: 0x795800..0x79587f usable 0x22..0xee7c28e
+[PASS] partition 'vbmeta_vendor_b' within disk: end=0xf2b10000 disk=0x1dcf856000
+      18  frp                512.000 KiB 0x796000     0x7963ff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'frp' start 1 MiB aligned: byte offset 0xf2c00000
+[PASS] partition 'frp' non-empty: 524288
+[PASS] partition 'frp' inside usable range: 0x796000..0x7963ff usable 0x22..0xee7c28e
+[PASS] partition 'frp' within disk: end=0xf2c80000 disk=0x1dcf856000
+      19  empty              15.000 MiB 0x796800     0x79dfff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'empty' start 1 MiB aligned: byte offset 0xf2d00000
+[PASS] partition 'empty' non-empty: 15728640
+[PASS] partition 'empty' inside usable range: 0x796800..0x79dfff usable 0x22..0xee7c28e
+[PASS] partition 'empty' within disk: end=0xf3c00000 disk=0x1dcf856000
+      20  metadata           16.000 MiB 0x79e000     0x7a5fff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'metadata' start 1 MiB aligned: byte offset 0xf3c00000
+[PASS] partition 'metadata' non-empty: 16777216
+[PASS] partition 'metadata' inside usable range: 0x79e000..0x7a5fff usable 0x22..0xee7c28e
+[PASS] partition 'metadata' within disk: end=0xf4c00000 disk=0x1dcf856000
+      21  treadahead         96.000 MiB 0x7a6000     0x7d5fff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'treadahead' start 1 MiB aligned: byte offset 0xf4c00000
+[PASS] partition 'treadahead' non-empty: 100663296
+[PASS] partition 'treadahead' inside usable range: 0x7a6000..0x7d5fff usable 0x22..0xee7c28e
+[PASS] partition 'treadahead' within disk: end=0xfac00000 disk=0x1dcf856000
+      22  private            16.000 MiB 0x7d6000     0x7ddfff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'private' start 1 MiB aligned: byte offset 0xfac00000
+[PASS] partition 'private' non-empty: 16777216
+[PASS] partition 'private' inside usable range: 0x7d6000..0x7ddfff usable 0x22..0xee7c28e
+[PASS] partition 'private' within disk: end=0xfbc00000 disk=0x1dcf856000
+      23  dtbo_a             2.000 MiB  0x7de000     0x7defff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'dtbo_a' start 1 MiB aligned: byte offset 0xfbc00000
+[PASS] partition 'dtbo_a' non-empty: 2097152
+[PASS] partition 'dtbo_a' inside usable range: 0x7de000..0x7defff usable 0x22..0xee7c28e
+[PASS] partition 'dtbo_a' within disk: end=0xfbe00000 disk=0x1dcf856000
+      24  dtbo_b             2.000 MiB  0x7df000     0x7dffff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'dtbo_b' start 1 MiB aligned: byte offset 0xfbe00000
+[PASS] partition 'dtbo_b' non-empty: 2097152
+[PASS] partition 'dtbo_b' inside usable range: 0x7df000..0x7dffff usable 0x22..0xee7c28e
+[PASS] partition 'dtbo_b' within disk: end=0xfc000000 disk=0x1dcf856000
+      25  media_data         16.000 MiB 0x7e0000     0x7e7fff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'media_data' start 1 MiB aligned: byte offset 0xfc000000
+[PASS] partition 'media_data' non-empty: 16777216
+[PASS] partition 'media_data' inside usable range: 0x7e0000..0x7e7fff usable 0x22..0xee7c28e
+[PASS] partition 'media_data' within disk: end=0xfd000000 disk=0x1dcf856000
+      26  Reserve0           64.000 MiB 0x7e8000     0x807fff     ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'Reserve0' start 1 MiB aligned: byte offset 0xfd000000
+[PASS] partition 'Reserve0' non-empty: 67108864
+[PASS] partition 'Reserve0' inside usable range: 0x7e8000..0x807fff usable 0x22..0xee7c28e
+[PASS] partition 'Reserve0' within disk: end=0x101000000 disk=0x1dcf856000
+      27  userdata           115.227 GiB 0x808000     0xee7c28e    ok       ebd0a0a2-b9e5-4433-87c0-68b6b72699c7
+[PASS] partition 'userdata' start 1 MiB aligned: byte offset 0x101000000
+[PASS] partition 'userdata' non-empty: 123723914752
+[PASS] partition 'userdata' inside usable range: 0x808000..0xee7c28e usable 0x22..0xee7c28e
+[PASS] partition 'userdata' within disk: end=0x1dcf851e00 disk=0x1dcf856000
+[PASS] at least one partition: 28
+[PASS] partition names unique: 28 names
+[PASS] no literal UDISK name
+[PASS] partition overlap: none
+
+== userdata ==
+[PASS] userdata is the last GPT entry: last='userdata'
+[PASS] userdata ends at last_usable_lba: 0xee7c28e vs 0xee7c28e
+[PASS] userdata size >= 1.000 GiB: 115.227 GiB
+
+== Free space ==
+      free sectors=23585 (11.516 MiB) in 11 range(s)
+        LBA 0x0..0x2000 4.000 MiB
+        LBA 0x22200..0x22800 768.000 KiB
+        LBA 0x22a00..0x23000 768.000 KiB
+        LBA 0x793100..0x793800 896.000 KiB
+        LBA 0x793900..0x794000 896.000 KiB
+        LBA 0x794080..0x794800 960.000 KiB
+        LBA 0x794880..0x795000 960.000 KiB
+        LBA 0x795080..0x795800 960.000 KiB
+        LBA 0x795880..0x796000 960.000 KiB
+        LBA 0x796400..0x796800 512.000 KiB
+        LBA 0xee7c28f..0xee7c2b0 16.500 KiB
