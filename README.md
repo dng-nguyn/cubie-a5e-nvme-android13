@@ -89,6 +89,9 @@ Clean full 128 GB NVMe image (hosted on [GitHub Release `r6`](https://github.com
 
 ```text
 README.md                 Project overview and quick links
+LICENSE                   MIT License (original scripts, tools, wrappers, and docs)
+NOTICE                    Component-scoped license attribution and third-party exclusions
+LICENSES/                 Upstream license texts (GPL-2.0, Apache-2.0, LGPL-2.1)
 docs/
   README.md               Documentation hub
   TODO-AND-QUIRKS.md      Known quirks and prioritized roadmap
@@ -133,3 +136,18 @@ Full detail and priorities are in [`docs/TODO-AND-QUIRKS.md`](docs/TODO-AND-QUIR
 - **Toolchain (U-Boot):** `arm-linux-gnueabi-gcc` 14.2.0-19, binutils 2.44
 - **Kernel:** stock-ABI 5.15.119 rebuild (see [`docs/research/deep-dives/23-stock-kernel-abi.md`](docs/research/deep-dives/23-stock-kernel-abi.md)); diagnostic kernel patches (`pm9b1-v9`/`v10`/`v11`) are **not** production.
 - **Maintainer build tree:** WSL Debian (`/home/dinhcap/cubie/spi-r5.72th3k/aw-prod`) and Windows host workspace.
+
+---
+
+## License
+
+This repository uses **component-scoped licensing** — see [`NOTICE`](NOTICE) for full path-level details and [`LICENSES/`](LICENSES/) for upstream license texts:
+
+| Component | License |
+|---|---|
+| Original scripts, tools, wrappers, and documentation (`scripts/`, `docs/`, `preinit_waitdrive.c`, `a5e_mtd_tool.c`) | **MIT** ([`LICENSE`](LICENSE)) |
+| U-Boot patches and prebuilt binaries (`patches/uboot/**`, U-Boot in `cubie-a5e-spinor-r6.img`) | **GPL-2.0-or-later** ([`LICENSES/GPL-2.0-only.txt`](LICENSES/GPL-2.0-only.txt)) |
+| Linux kernel, DTS, PCIe/PHY patches, and kernel in `boot_a.img` | **GPL-2.0-only** ([`LICENSES/GPL-2.0-only.txt`](LICENSES/GPL-2.0-only.txt)) |
+| Android platform patches (`BoardConfig.mk`, `fstab`, `sepolicy`, `env.cfg`) | **Apache-2.0** ([`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)) |
+| Statically linked AArch64 utilities (`a5e_mtd_tool`, `preinit_waitdrive.aarch64`) | **MIT** source + **LGPL-2.1-or-later** `glibc` ([`LICENSES/LGPL-2.1-or-later.txt`](LICENSES/LGPL-2.1-or-later.txt)) |
+| Stock vendor/firmware binaries (`boot0`, `scp`, BL31, stock `super`/firmware in `r6` full image) | Original third-party/vendor terms (not relicensed; see [`NOTICE`](NOTICE)) |

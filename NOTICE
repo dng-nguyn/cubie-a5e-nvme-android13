@@ -1,0 +1,100 @@
+NOTICE — Third-Party Licenses & Component Attribution
+
+The MIT License in the root `LICENSE` file applies only to the original scripts,
+tools, wrappers, and documentation authored in this repository. Because this
+repository also contains patches, source deltas, and prebuilt artifacts derived
+from upstream open-source projects and vendor firmware, the following
+component-scoped licensing terms apply.
+
+===============================================================================
+1. Original repository work (MIT License)
+===============================================================================
+Paths:
+  - `scripts/*.py`, `scripts/*.sh`, `scripts/*.ps1`, `scripts/a5e_mtd_tool.c`
+  - `patches/android/stockabi-nvme-diag/preinit_waitdrive.c`
+  - `patches/android/stockabi-nvme-diag/preinit_wait.c`
+  - `patches/android/stockabi-nvme-diag/preinit_delay.c`
+  - `README.md`, `docs/**`
+
+License: MIT (`LICENSE`).
+
+===============================================================================
+2. U-Boot patches and prebuilt binaries (GPL-2.0-or-later)
+===============================================================================
+Paths:
+  - `patches/uboot/**`
+  - `patches/uboot/R5/u-boot.bin`, `u-boot-nodtb.bin`, `u-boot.dtb`
+  - U-Boot payload inside `release/spi/cubie-a5e-spinor-r6.img`
+
+License: GNU General Public License v2.0 or later (`LICENSES/GPL-2.0-only.txt`).
+Upstream base: `aw-u-boot-2018` commit `bb3a8452e9af4e49c6acb1a8a3c04220acf85e05`.
+Corresponding source deltas, `.config`, board DTS, and rebuild instructions:
+  - `patches/uboot/R5/`
+  - `docs/guides/building-from-source.md`
+
+===============================================================================
+3. Linux kernel, DTS, PCIe/PHY patches & prebuilt `boot_a.img` (GPL-2.0-only)
+===============================================================================
+Paths:
+  - `patches/android/kernel/**`
+  - `patches/android/board-dts-pcie*.patch`
+  - `patches/android/kernel-android13_arm64_defconfig*.patch`
+  - `patches/android/pcie-dw-sunxi-515-backport.patch`
+  - `patches/android/phy-inno-a527-0c94.patch`
+  - `patches/android/pm9b1-v10-recov-trace.patch`
+  - `patches/android/pm9b1-v11-rootcause.patch`
+  - `patches/android/sd-bootstrap/slot-b-rev1/dtb-slot-a-gen2-cldo1on.dts`
+  - `patches/android/stockabi-nvme-diag/init.c` (`SPDX-License-Identifier: GPL-2.0`)
+  - Kernel image inside `release/nvme-slot-a/boot_a.img`
+
+License: GNU General Public License v2.0 only (`LICENSES/GPL-2.0-only.txt`).
+Upstream base: Linux `5.15.119-aiot-t527-android13-v1.0` (stock-ABI rebuild).
+Reproduction details, config, and module ABI audit:
+  - `docs/research/deep-dives/23-stock-kernel-abi.md`
+  - `docs/guides/building-from-source.md`
+
+===============================================================================
+4. Android platform patches (Apache-2.0)
+===============================================================================
+Paths:
+  - `patches/android/BoardConfig.mk.patch`
+  - `patches/android/device-common.mk.patch`
+  - `patches/android/env-cfg-setargs-nor.patch`
+  - `patches/android/fstab-avb-gen.patch`
+  - `patches/android/sepolicy-file_contexts.patch`
+  - `patches/android/system-fstab.patch`
+
+License: Apache License 2.0 (`LICENSES/Apache-2.0.txt`).
+Derived from AOSP / Allwinner Android 13 device repositories.
+
+===============================================================================
+5. Statically linked AArch64 utilities (MIT source + LGPL-2.1 glibc)
+===============================================================================
+Paths:
+  - `scripts/a5e_mtd_tool`
+  - `patches/android/stockabi-nvme-diag/preinit_waitdrive.aarch64`
+  - `patches/android/stockabi-nvme-diag/preinit_wait.aarch64`
+
+The original C source files are licensed under MIT (`LICENSE`). These prebuilt
+static binaries include Debian's GNU C Library (`glibc`), licensed under the
+GNU Lesser General Public License v2.1 or later (`LICENSES/LGPL-2.1-or-later.txt`).
+
+===============================================================================
+6. Third-party & vendor binaries (NOT relicensed)
+===============================================================================
+The following unmodified binary components are explicitly excluded from the
+MIT, GPL, and Apache licenses above and remain the property of their respective
+copyright holders under their original license terms:
+
+  - Factory `boot0`, `scp`, and ARM Trusted Firmware `monitor` (BL31) embedded
+    in `release/spi/cubie-a5e-spinor-r6.img`
+  - Stock Radxa / Allwinner Android 13 `super` (`system`, `vendor`, `product`,
+    `vendor_dlkm`), `dtbo_a`, `vbmeta_system_a`, `vbmeta_vendor_a`, and vendor
+    firmware (such as AIC8800 Wi-Fi/BT firmware) included in the GitHub Release
+    `r6` disk image `android13-nvme-128g-r6-clean.simg.gz`
+
+Copyright remains with Allwinner Technology, Radxa, Google/AOSP, and the
+respective hardware/firmware vendors. These components are provided solely for
+hardware bring-up and interoperability on the Radxa Cubie A5E. If you are a
+rights holder with a redistribution concern, please open an issue in this
+repository.
