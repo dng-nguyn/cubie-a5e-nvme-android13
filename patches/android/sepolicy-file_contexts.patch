@@ -1,0 +1,11 @@
+--- a/device/softwinner/common/sepolicy/vendor/file_contexts
++++ b/device/softwinner/common/sepolicy/vendor/file_contexts
+@@ -72,6 +72,8 @@
+ /dev/block/mmcblk0              u:object_r:root_block_device:s0
+ /dev/block/mmcblk1              u:object_r:root_block_device:s0
+ /dev/block/sda                  u:object_r:root_block_device:s0
++/dev/block/nvme[0-9]+n[0-9]+        u:object_r:block_device:s0
++/dev/block/nvme[0-9]+n[0-9]+p[0-9]+ u:object_r:block_device:s0
+ /dev/block/mmcblk0p1            u:object_r:sdcard_block_device:s0
+ /dev/block/mmcblk1p1            u:object_r:sdcard_block_device:s0
+ /dev/block/by-name/userdata     u:object_r:userdata_block_device:s0

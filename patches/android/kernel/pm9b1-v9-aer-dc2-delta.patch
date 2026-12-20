@@ -1,0 +1,47 @@
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -1232,7 +1232,7 @@
+  * the high word of CS. DevSta occupies the high word of DC.
+  */
+ struct pm9_snapshot {
+-	u32 cs, dc, lc, ue, um, sev, ce, cm, cap, hdr[4], rcmd, rst, src;
++	u32 cs, dc, lc, dcap2, dc2, ue, um, sev, ce, cm, cap, hdr[4], rcmd, rst, src;
+ 	int aer;
+ };
+ 
+@@ -1258,6 +1258,10 @@
+ 	if (p->pcie_cap) {
+ 		s->dc = pm9_cfg(p, p->pcie_cap + PCI_EXP_DEVCTL);
+ 		s->lc = pm9_cfg(p, p->pcie_cap + PCI_EXP_LNKCTL);
++		if ((pcie_caps_reg(p) & PCI_EXP_FLAGS_VERS) >= 2) {
++			s->dcap2 = pm9_cfg(p, p->pcie_cap + PCI_EXP_DEVCAP2);
++			s->dc2 = pm9_cfg(p, p->pcie_cap + PCI_EXP_DEVCTL2);
++		}
+ 	}
+ 	s->aer = a = pci_find_ext_capability(p, PCI_EXT_CAP_ID_ERR);
+ 	if (!a)
+@@ -1280,10 +1284,11 @@
+ static void pm9_print(const char *phase, const char *who, u64 ns, u32 csts,
+ 		      const struct pm9_snapshot *s)
+ {
+-	pr_info("PM9AER %s %s ns=%llu csts=%08x CS=%08x DC=%08x LC=%08x aer=%x UE=%08x UM=%08x SEV=%08x CE=%08x CM=%08x CAP=%08x HDR=%08x/%08x/%08x/%08x RCMD=%08x RST=%08x SRC=%08x\n",
++	pr_info("PM9AER %s %s ns=%llu csts=%08x CS=%08x DC=%08x LC=%08x aer=%x UE=%08x UM=%08x SEV=%08x CE=%08x CM=%08x CAP=%08x HDR=%08x/%08x/%08x/%08x RCMD=%08x RST=%08x SRC=%08x DCAP2=%08x DC2=%08x\n",
+ 		phase, who, ns, csts, s->cs, s->dc, s->lc, s->aer, s->ue,
+ 		s->um, s->sev, s->ce, s->cm, s->cap, s->hdr[0], s->hdr[1],
+-		s->hdr[2], s->hdr[3], s->rcmd, s->rst, s->src);
++		s->hdr[2], s->hdr[3], s->rcmd, s->rst, s->src,
++		s->dcap2, s->dc2);
+ }
+ 
+ static void pm9_sample(struct nvme_dev *dev, const char *phase, u32 csts)
+@@ -3144,6 +3149,10 @@
+ 	 * single integrity segment for the separate metadata pointer.
+ 	 */
+ 	dev->ctrl.max_integrity_segments = 1;
++
++	/* Reinitialization only. Baseline before Identify without clearing AER. */
++	if (diag_pm9_aer && dev->bar && dev->ctrl.tagset)
++		pm9_sample(dev, "reset-pre-id", readl(dev->bar + NVME_REG_CSTS));
+ 
+ 	result = nvme_init_ctrl_finish(&dev->ctrl);
+ 	if (result)

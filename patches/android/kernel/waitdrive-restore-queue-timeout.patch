@@ -1,0 +1,110 @@
+--- a/patches/android/option-a-v2/stockabi-nvme-diag/preinit_waitdrive.c
++++ b/patches/android/option-a-v2/stockabi-nvme-diag/preinit_waitdrive.c
+@@ -26,6 +26,7 @@
+ #include <dirent.h>
+ #include <errno.h>
+ #include <fcntl.h>
++#include <limits.h>
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -56,7 +57,7 @@
+  * instead of waiting 30 s. The original runtime value is restored before
+  * Android init starts. */
+ #define EARLY_IO_TIMEOUT_S "2"
+-#define DEFAULT_IO_TIMEOUT_S "30"
++#define QUEUE_TIMEOUT_PATH WAIT_SYS "/block/nvme0n1/queue/io_timeout"
+ #define IO_TIMEOUT_PATH WAIT_SYS "/module/nvme_core/parameters/io_timeout"
+ 
+ static const char *const required_parts[] = { "super", "metadata", "userdata" };
+@@ -136,6 +137,56 @@
+ 	errno = saved;
+ 	rc = (n == (int)strlen(s)) ? 0 : -1;
+ 	return rc;
++}
++
++/* The NVMe tag set seeds q->rq_timeout at queue creation. Updating
++ * nvme_core alone leaves that existing queue on the boot timeout. */
++static int timeout_ms(const char *seconds, char *buf, size_t size)
++{
++	unsigned long value;
++	int n;
++
++	if (!*seconds || strspn(seconds, "0123456789") != strlen(seconds))
++		return -1;
++	errno = 0;
++	value = strtoul(seconds, NULL, 10);
++	if (errno || !value || value > UINT_MAX / 1000U)
++		return -1;
++	n = snprintf(buf, size, "%lu", value * 1000UL);
++	return n > 0 && (size_t)n < size ? 0 : -1;
++}
++
++static int set_verified(const char *path, const char *want)
++{
++	char got[32];
++
++	if (write_str_file(path, want) != 0 ||
++	    read_file(path, got, sizeof(got)) <= 0)
++		return -1;
++	return strcmp(got, want) == 0 ? 0 : -1;
++}
++
++static int restore_runtime_timeout(const char *seconds)
++{
++	char ms[32];
++	int i;
++
++	if (timeout_ms(seconds, ms, sizeof(ms)) != 0)
++		return -1;
++	/* Allow up to ~2 s if queue attributes lag partition discovery. */
++	for (i = 0; i < 40; ++i) {
++		if (set_verified(IO_TIMEOUT_PATH, seconds) == 0 &&
++		    set_verified(QUEUE_TIMEOUT_PATH, ms) == 0) {
++			msg("verified runtime nvme_core.io_timeout=%s s nvme0n1/queue/io_timeout=%s ms",
++			    seconds, ms);
++			return 0;
++		}
++		if (i != 39)
++			usleep(50000);
++	}
++	msg("timeout restore failed: expected nvme_core=%s s nvme0n1 queue=%s ms",
++	    seconds, ms);
++	return -1;
+ }
+ 
+ static int load_one(const char *name)
+@@ -257,7 +308,7 @@
+ 	int found[N_REQUIRED];
+ 	int ready = 0, model_mismatch = 0, model_ok = 0, bad_model = 0;
+ 	int setup_err = 0, early_timeout_set = 0;
+-	char orig_timeout[32] = "";
++	char orig_timeout[32] = "", orig_ms[32];
+ 	char fatal[512];
+ 
+ 	clock_gettime(CLOCK_MONOTONIC, &t_start);
+@@ -280,7 +331,7 @@
+ 
+ 	if (!setup_err) {
+ 		if (read_file(IO_TIMEOUT_PATH, orig_timeout, sizeof(orig_timeout)) > 0 &&
+-		    orig_timeout[0] != 0) {
++		    timeout_ms(orig_timeout, orig_ms, sizeof(orig_ms)) == 0) {
+ 			if (write_str_file(IO_TIMEOUT_PATH, EARLY_IO_TIMEOUT_S) == 0) {
+ 				early_timeout_set = 1;
+ 				msg("boot-only nvme_core.io_timeout %s -> %s s (will restore after READY)",
+@@ -431,12 +482,9 @@
+ 	msg("t=%lldms READY state=%s parts=%d found=[%s] model=[%s]; exec Android init",
+ 	    now_ms(), state, nparts, found_str, model);
+ 
+-	if (early_timeout_set) {
+-		const char *restore = (orig_timeout[0] != 0) ? orig_timeout : DEFAULT_IO_TIMEOUT_S;
+-		if (write_str_file(IO_TIMEOUT_PATH, restore) == 0)
+-			msg("restored nvme_core.io_timeout=%s s before Android init", restore);
+-		else
+-			msg("WARN: failed to restore nvme_core.io_timeout=%s errno=%d", restore, errno);
++	if (early_timeout_set && restore_runtime_timeout(orig_timeout) != 0) {
++		fatal_reboot("could not verify runtime NVMe module and block queue timeouts");
++		return 1;
+ 	}
+ 
+ 	umount2(WAIT_SYS, MNT_DETACH);

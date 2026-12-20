@@ -1,0 +1,34 @@
+diff --git a/device/softwinner/saturn/a527-radxa-a5e/system/fstab.sun55iw3p1 b/device/softwinner/saturn/a527-radxa-a5e/system/fstab.sun55iw3p1
+new file mode 100644
+index 0000000..ca7e5db
+--- /dev/null
++++ b/device/softwinner/saturn/a527-radxa-a5e/system/fstab.sun55iw3p1
+@@ -0,0 +1,28 @@
++# Android fstab file.
++# The filesystem that contains the filesystem checker binary (typically /system) cannot
++# specify MF_CHECK, and must come before any filesystems that do specify MF_CHECK
++#<src>                                                 <mnt_point>  <type>   <mnt_flags and options>      <fs_mgr_flags>
++system                                                 /system      erofs     ro                 wait,first_stage_mount,logical,slotselect,avb=vbmeta,avb_keys=/avb
++system                                                 /system      ext4      ro,barrier=1       wait,first_stage_mount,logical,slotselect,avb=vbmeta,avb_keys=/avb
++system_dlkm                                            /system_dlkm ext4      ro                 wait,first_stage_mount,logical,slotselect
++vendor                                                 /vendor      erofs     ro                 wait,first_stage_mount,logical,slotselect
++vendor_dlkm                                            /vendor_dlkm erofs     ro                 wait,first_stage_mount,logical,slotselect
++product                                                /product     erofs     ro                 wait,first_stage_mount,logical,slotselect
++# Live 2025-01-24 baseline: F2FS + metadata-encrypted FBE, no inlinecrypt.
++# BOARD_HAS_SECURE_OS=false (software KeyMint/Gatekeeper) does not disable AVB or FBE.
++/dev/block/by-name/userdata                            /data        f2fs     noatime,nosuid,nodev,discard,reserve_root=128000,resuid=0,resgid=1065 wait,check,formattable,quota,reservedsize=128M,latemount,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts,keydirectory=/metadata/vold/metadata_encryption
++/dev/block/by-name/metadata                            /metadata    ext4     nodev,noatime,nosuid,errors=panic wait,first_stage_mount,formattable,check
++/dev/block/by-name/treadahead                          /treadahead  ext4     nodev,noatime,nosuid,errors=panic wait,first_stage_mount,formattable,check
++/dev/block/by-name/media_data                          /oem         vfat     ro,nodev,noatime,nosuid,context=u:object_r:oemfs:s0 wait,first_stage_mount,formattable,check
++/dev/block/by-name/boot                                /boot        emmc     defaults                     defaults
++/dev/block/by-name/misc                                /misc        emmc     defaults                     defaults
++/dev/block/by-name/super                               /super       emmc     defaults                     defaults
++/dev/block/by-name/frp                                 /persistent  emmc     defaults                     defaults
++# Option A (no microSD): no extsd voldmanaged line.
++# Do NOT add voldmanaged=pcie for 4800000.pcie: in Option A that is the Android
++# boot disk (super/userdata), not removable storage.  A second, data-only NVMe
++# would need its own explicit platform path and a separate volume name.
++/devices/platform/**/usb*                              auto         auto     defaults                     voldmanaged=usb:auto,encryptable=footer
++/dev/block/by-name/Reserve0                            /Reserve0    vfat     nodev,noatime,nosuid         wait,first_stage_mount,formattable,check
++# add for recovery
++none                                                   /sdcard      emmc     defaults                     defaults,recoveryonly

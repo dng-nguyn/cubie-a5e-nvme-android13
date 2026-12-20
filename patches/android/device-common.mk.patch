@@ -1,0 +1,14 @@
+diff --git a/device/softwinner/saturn/a527-radxa-a5e/device-common.mk b/device/softwinner/saturn/a527-radxa-a5e/device-common.mk
+index ca961b5..60edc23 100644
+--- a/device/softwinner/saturn/a527-radxa-a5e/device-common.mk
++++ b/device/softwinner/saturn/a527-radxa-a5e/device-common.mk
+@@ -63,7 +63,8 @@ PRODUCT_PACKAGES += \
+     libgifplayer
+ 
+ #support custom bootlogo, bootanimation. sound
+-CONFIG_AW_FSTAB_TEMPLATE := $(wildcard $(PRODUCT_PLATFORM_PATH)/for_Reserve0/fstab.sun55iw3p1)
++# Option A: device-specific fstab keeps F2FS/FBE and drops the external-SD vold line.
++CONFIG_AW_FSTAB_TEMPLATE := $(PRODUCT_DEVICE_PATH)/system/fstab.sun55iw3p1
+ 
+ PRODUCT_PACKAGES += \
+     AwSystemInfo \

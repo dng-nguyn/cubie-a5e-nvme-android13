@@ -1,0 +1,146 @@
+diff --git a/configs/radxa_a5e/linux-5.15/board.dts b/configs/radxa_a5e/linux-5.15/board.dts
+index 08f43a2..3591a35 100644
+--- a/configs/radxa_a5e/linux-5.15/board.dts
++++ b/configs/radxa_a5e/linux-5.15/board.dts
+@@ -33,6 +33,16 @@
+ 		enable-active-high;
+ 	};
+ 
++	tmp_pcie_1v8: pcie-1v8 {
++		compatible = "regulator-fixed";
++		regulator-name = "pcie-1v8";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-enable-ramp-delay = <1000>;
++		regulator-always-on;
++		regulator-boot-on;
++	};
++
+ 	reg_usb1_vbus: usb1-vbus {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "usb1-vbus";
+@@ -43,13 +53,30 @@
+ 		enable-active-high;
+ 	};
+ 
+-	reg_mac340: mac340 {
++	/*
++	 * Cubie A5E M.2 mux: GMA340 OE is active-low (PB7 must be low),
++	 * PCIe select is active-high (PB6 high).  Do not model both as
++	 * active-high; that leaves the mux disabled and the SSD off the bus.
++	 */
++	gma340_oe: gma340-oe {
+ 		compatible = "regulator-fixed";
+-		regulator-name = "mac340";
+-		gpio = <&r_pio PB 6 GPIO_ACTIVE_HIGH>,
+-				<&r_pio PB 7 GPIO_ACTIVE_HIGH>;
++		regulator-name = "gma340-oe";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
+ 		regulator-always-on;
+ 		regulator-boot-on;
++		gpio = <&pio PB 7 GPIO_ACTIVE_LOW>;
++	};
++
++	gma340_pcie: gma340-pcie {
++		compatible = "regulator-fixed";
++		regulator-name = "gma340-pcie";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-always-on;
++		regulator-boot-on;
++		gpio = <&pio PB 6 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
+ 	};
+ 
+ 	standby_param: standby_param {
+@@ -988,20 +1015,25 @@
+ 	status = "okay";
+ };
+ 
++/*
++ * Option A: the combo PHY/GMA340 mux is routed to PCIe.  The Cubie A5E
++ * Radxa 5.15 DTS keeps usbc2/xhci2/u2phy disabled in USE_PCIE mode so they
++ * do not contend for the shared PHY/mux before the NVMe link trains.
++ */
+ &usbc2 {
+ 	device_type = "usbc2";
+ 	drvvbus-supply = <&reg_drivevbus>;
+ 	aw,vbus-shared-quirk;
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &xhci2 {
+ 	dr_mode = "host";
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &u2phy {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ /*
+@@ -1012,18 +1044,57 @@
+  */
+ 
+ &combophy {
+-	// resets = <&ccu RST_BUS_PCIE_USB3>;
++	resets = <&ccu RST_BUS_PCIE_USB3>;
+ 	phy_use_sel = <0>; /* 0:PCIE; 1:USB3 */
+ 	clk-freq-100M;
+ 	status = "okay";
+ };
+ 
+ &pcie {
+-	reset-gpios = <&pio PH 11 GPIO_ACTIVE_HIGH>;
++	compatible = "allwinner,sun55iw3-pcie", "snps,dw-pcie";
++	reg = <0x0 0x04800000 0x0 0x00100000>,
++	      <0x0 0x04900000 0x0 0x00040000>,
++	      <0x0 0x04b00000 0x0 0x00080000>,
++	      <0x0 0x04b80000 0x0 0x00080000>,
++	      <0x0 0x04c00000 0x0 0x00080000>,
++	      <0x0 0x20000000 0x0 0x01000000>;
++	reg-names = "dbi", "dbi2", "atu", "dma", "app", "config";
++	ranges = <0x01000000 0x0 0x21000000 0x0 0x21000000 0x0 0x01000000>,
++		 <0x02000000 0x0 0x22000000 0x0 0x22000000 0x0 0x0e000000>;
++	interrupts = <GIC_SPI 106 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 107 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 98 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 99 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 100 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 101 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 102 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 103 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 104 IRQ_TYPE_LEVEL_HIGH>,
++		     <GIC_SPI 105 IRQ_TYPE_LEVEL_HIGH>;
++	interrupt-names = "sii", "msi",
++			  "dma0", "dma1", "dma2", "dma3",
++			  "dma4", "dma5", "dma6", "dma7";
++	clocks = <&ccu CLK_PCIE_AUX>;
++	clock-names = "aux";
++	reset-gpios = <&pio PH 11 GPIO_ACTIVE_LOW>;
+ 	wake-gpios = <&pio PH 12 GPIO_ACTIVE_HIGH>;
++	num-lanes = <1>;
++	max-link-speed = <2>;
+ 	pcie3v3-supply = <&reg_3v3_pcie>;
+-	clk-freq-100M;
++	pcie1v8-supply = <&tmp_pcie_1v8>;
+ 	status = "okay";
++
++	#interrupt-cells = <1>;
++	interrupt-map-mask = <0 0 0 7>;
++	interrupt-map = <0 0 0 1 &pcie_intc 0>,
++			<0 0 0 2 &pcie_intc 1>,
++			<0 0 0 3 &pcie_intc 2>,
++			<0 0 0 4 &pcie_intc 3>;
++
++	pcie_intc: legacy-interrupt-controller {
++		interrupt-controller;
++		#interrupt-cells = <1>;
++	};
+ };
+ 
+ &gpu {

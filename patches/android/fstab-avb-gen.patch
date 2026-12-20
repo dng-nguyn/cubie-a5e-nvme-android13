@@ -1,0 +1,84 @@
+diff --git a/device/softwinner/common/fstab/Android.mk b/device/softwinner/common/fstab/Android.mk
+index 44f4be9..bc5bb52 100644
+--- a/device/softwinner/common/fstab/Android.mk
++++ b/device/softwinner/common/fstab/Android.mk
+@@ -1,6 +1,8 @@
+ ifneq ($(CONFIG_AW_FSTAB_TEMPLATE),)
+-ifneq ($(wildcard $(CONFIG_AW_FSTAB_TEMPLATE)),)
+ 
++# Do not guard this with $(wildcard ...).  A bad path used to skip fstab
++# generation silently, leaving the image without a first-stage fstab.  With
++# the guard removed, a missing template fails the build at the cp below.
+ LOCAL_PATH := $(call my-dir)
+ 
+ include $(CLEAR_VARS)
+@@ -11,6 +13,7 @@ LOCAL_MODULE_STEM := fstab.$(TARGET_BOARD_CHIP)
+ GEN := $(local-generated-sources-dir)/$(LOCAL_MODULE)
+ $(GEN): $(LOCAL_PATH)/gen.sh $(CONFIG_AW_FSTAB_TEMPLATE)
+ 	PRODUCT_VIRTUAL_AB=$(PRODUCT_VIRTUAL_AB) \
++	BOARD_AVB_ENABLE=$(BOARD_AVB_ENABLE) \
+ 	BOARD_HAS_SECURE_OS=$(BOARD_HAS_SECURE_OS) \
+ 	BOARD_HAS_FILE_ENCRYPT=$(BOARD_HAS_FILE_ENCRYPT) \
+ 	$< $(CONFIG_AW_FSTAB_TEMPLATE) $@
+@@ -25,6 +28,7 @@ LOCAL_MODULE_STEM := fstab.$(TARGET_BOARD_CHIP)
+ GEN := $(local-generated-sources-dir)/$(LOCAL_MODULE)
+ $(GEN): $(LOCAL_PATH)/gen.sh $(CONFIG_AW_FSTAB_TEMPLATE)
+ 	PRODUCT_VIRTUAL_AB=$(PRODUCT_VIRTUAL_AB) \
++	BOARD_AVB_ENABLE=$(BOARD_AVB_ENABLE) \
+ 	BOARD_HAS_SECURE_OS=$(BOARD_HAS_SECURE_OS) \
+ 	BOARD_HAS_FILE_ENCRYPT=$(BOARD_HAS_FILE_ENCRYPT) \
+ 	$< $(CONFIG_AW_FSTAB_TEMPLATE) $@
+@@ -39,6 +43,7 @@ LOCAL_MODULE_STEM := recovery.fstab
+ GEN := $(local-generated-sources-dir)/$(LOCAL_MODULE)
+ $(GEN): $(LOCAL_PATH)/gen.sh $(CONFIG_AW_FSTAB_TEMPLATE)
+ 	PRODUCT_VIRTUAL_AB=$(PRODUCT_VIRTUAL_AB) \
++	BOARD_AVB_ENABLE=$(BOARD_AVB_ENABLE) \
+ 	BOARD_HAS_SECURE_OS=$(BOARD_HAS_SECURE_OS) \
+ 	BOARD_HAS_FILE_ENCRYPT=$(BOARD_HAS_FILE_ENCRYPT) \
+ 	$< $(CONFIG_AW_FSTAB_TEMPLATE) $@
+@@ -53,6 +58,7 @@ LOCAL_MODULE_STEM := recovery.fstab
+ GEN := $(local-generated-sources-dir)/$(LOCAL_MODULE)
+ $(GEN): $(LOCAL_PATH)/gen.sh $(CONFIG_AW_FSTAB_TEMPLATE)
+ 	PRODUCT_VIRTUAL_AB=$(PRODUCT_VIRTUAL_AB) \
++	BOARD_AVB_ENABLE=$(BOARD_AVB_ENABLE) \
+ 	BOARD_HAS_SECURE_OS=$(BOARD_HAS_SECURE_OS) \
+ 	BOARD_HAS_FILE_ENCRYPT=$(BOARD_HAS_FILE_ENCRYPT) \
+ 	$< $(CONFIG_AW_FSTAB_TEMPLATE) $@
+@@ -72,4 +78,3 @@ endif
+ include $(BUILD_PHONY_PACKAGE)
+ 
+ endif
+-endif
+diff --git a/device/softwinner/common/fstab/gen.sh b/device/softwinner/common/fstab/gen.sh
+index 5211c92..a1655e3 100755
+--- a/device/softwinner/common/fstab/gen.sh
++++ b/device/softwinner/common/fstab/gen.sh
+@@ -8,13 +8,22 @@ cp $src $dst
+ 
+ if [ "$PRODUCT_VIRTUAL_AB" == "false" ]; then
+     sed -i 's/,slotselect//g' $dst
+-    sed -i '/userdata/i \/dev\/block\/by-name\/cache                               \/cache       ext4     noatime,nosuid,nodev,barrier=1,data=ordered,nomblk_io_submit,noauto_da_alloc,errors=panic wait,check,formattable' $dst
+-    sed -i '/userdata/i \/dev\/block\/by-name\/recovery                            \/recovery    emmc     defaults                     defaults' $dst
++    # Anchor on the block-device path, not the substring "userdata": comments
++    # may mention userdata and would otherwise get duplicate cache/recovery rows.
++    sed -i '/^\/dev\/block\/by-name\/userdata/i \/dev\/block\/by-name\/cache                               \/cache       ext4     noatime,nosuid,nodev,barrier=1,data=ordered,nomblk_io_submit,noauto_da_alloc,errors=panic wait,check,formattable' $dst
++    sed -i '/^\/dev\/block\/by-name\/userdata/i \/dev\/block\/by-name\/recovery                            \/recovery    emmc     defaults                     defaults' $dst
+ fi
+ 
+-if [ "$BOARD_HAS_SECURE_OS" != "true" ]; then
++# AVB fstab flags are a property of AVB signing, not of OP-TEE/secure OS.
++# Keep them whenever BOARD_AVB_ENABLE is true.  Software KeyMint/Gatekeeper
++# devices (BOARD_HAS_SECURE_OS=false) still use dm-verity/AVB; only the key
++# backend differs.  Products that do not define BOARD_AVB_ENABLE are treated
++# as AVB-disabled here, so define it explicitly in BoardConfig.mk.
++if [ "$BOARD_AVB_ENABLE" != "true" ]; then
+     sed -i 's/,avb=.*$//g' $dst
+-    if [ "$BOARD_HAS_FILE_ENCRYPT" != "true" ]; then
+-        sed -i 's/,fileencryption=.*$//g' $dst
+-    fi
++fi
++
++# File-based encryption is independent of AVB/secure OS.
++if [ "$BOARD_HAS_FILE_ENCRYPT" != "true" ]; then
++    sed -i 's/,fileencryption=.*$//g' $dst
+ fi

@@ -1,0 +1,337 @@
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -127,6 +127,117 @@
+ MODULE_PARM_DESC(diag_pm9_aer, "Read PM9B1 and upstream PCIe error registers");
+ static atomic_t pm9_first_cfs = ATOMIC_INIT(0);
+ static atomic_t pm9_first_io_sample = ATOMIC_INIT(0);
++
++static bool diag_quiet_submit;
++module_param(diag_quiet_submit, bool, 0444);
++MODULE_PARM_DESC(diag_quiet_submit, "diagnostic: suppress per-submit NVMEDIAG printk");
++
++static bool diag_recov_trace;
++module_param(diag_recov_trace, bool, 0444);
++MODULE_PARM_DESC(diag_recov_trace, "diagnostic: buffer recovery doorbell/CQE/CSTS timestamps in memory");
++
++static bool diag_recov_clear_aer;
++module_param(diag_recov_clear_aer, bool, 0444);
++MODULE_PARM_DESC(diag_recov_clear_aer, "diagnostic: clear RW1C AER status at reset-pre-id after snapshotting");
++
++static unsigned int diag_recov_idle_ms;
++module_param(diag_recov_idle_ms, uint, 0444);
++MODULE_PARM_DESC(diag_recov_idle_ms, "diagnostic: ms to poll CSTS idle before recovery Identify (max 2000)");
++
++#define PM9_TRACE_MAX 256
++enum pm9_trace_type {
++	PM9_EV_RESET_PRE_ID = 1,
++	PM9_EV_RESET_POST_CLEAR,
++	PM9_EV_IDLE_START,
++	PM9_EV_IDLE_CFS,
++	PM9_EV_IDLE_END,
++	PM9_EV_DB_WR,
++	PM9_EV_CQE,
++	PM9_EV_POST_ID,
++	PM9_EV_PRE_HMB,
++	PM9_EV_QUEUES_UP,
++	PM9_EV_FINAL,
++};
++
++struct pm9_trace_ev {
++	u64 ns;
++	u32 ev;
++	u16 qid;
++	u16 cid;
++	u16 val;
++	u8 op;
++	u8 flags;
++	u32 csts;
++	u32 csts2;
++	u32 ep_ue;
++	u32 ep_ce;
++	u32 ep_cap;
++	u32 rp_rst;
++	u32 rp_src;
++};
++
++static DEFINE_SPINLOCK(pm9_trace_lock);
++static struct pm9_trace_ev pm9_trace_buf[PM9_TRACE_MAX];
++static unsigned int pm9_trace_count;
++static atomic_t pm9_trace_active = ATOMIC_INIT(0);
++static atomic_t pm9_trace_dumped = ATOMIC_INIT(0);
++static atomic_t pm9_trace_recov_seen = ATOMIC_INIT(0);
++static struct nvme_dev *pm9_trace_dev;
++static u32 pm9_trace_hdr[4];
++static u32 pm9_trace_hdr_ev;
++static u64 pm9_trace_hdr_ns;
++static u32 pm9_trace_hdr_dc;
++static u32 pm9_trace_hdr_dc2;
++static void pm9_trace_dump_fn(struct work_struct *work);
++static DECLARE_DELAYED_WORK(pm9_trace_dump_work, pm9_trace_dump_fn);
++
++static const char *pm9_trace_ev_name(u32 ev)
++{
++	switch (ev) {
++	case PM9_EV_RESET_PRE_ID: return "RESET_PRE_ID";
++	case PM9_EV_RESET_POST_CLEAR: return "RESET_POST_CLEAR";
++	case PM9_EV_IDLE_START: return "IDLE_START";
++	case PM9_EV_IDLE_CFS: return "IDLE_CFS";
++	case PM9_EV_IDLE_END: return "IDLE_END";
++	case PM9_EV_DB_WR: return "DB_WR";
++	case PM9_EV_CQE: return "CQE";
++	case PM9_EV_POST_ID: return "POST_ID";
++	case PM9_EV_PRE_HMB: return "PRE_HMB";
++	case PM9_EV_QUEUES_UP: return "QUEUES_UP";
++	case PM9_EV_FINAL: return "FINAL";
++	default: return "UNKNOWN";
++	}
++}
++
++static void pm9_trace_rec(u32 ev, u16 qid, u16 cid, u8 op, u16 val, u8 flags,
++			  u32 csts, u32 csts2, u32 ep_ue, u32 ep_ce,
++			  u32 ep_cap, u32 rp_rst, u32 rp_src)
++{
++	unsigned long irqflags;
++	struct pm9_trace_ev *e;
++
++	if (!diag_recov_trace)
++		return;
++	spin_lock_irqsave(&pm9_trace_lock, irqflags);
++	if (pm9_trace_count < PM9_TRACE_MAX) {
++		e = &pm9_trace_buf[pm9_trace_count++];
++		e->ns = ktime_get_ns();
++		e->ev = ev;
++		e->qid = qid;
++		e->cid = cid;
++		e->val = val;
++		e->op = op;
++		e->flags = flags;
++		e->csts = csts;
++		e->csts2 = csts2;
++		e->ep_ue = ep_ue;
++		e->ep_ce = ep_ce;
++		e->ep_cap = ep_cap;
++		e->rp_rst = rp_rst;
++		e->rp_src = rp_src;
++	}
++	spin_unlock_irqrestore(&pm9_trace_lock, irqflags);
++}
+ 
+ static atomic_t nvme_diag_db_done = ATOMIC_INIT(0);
+ static int nvme_diag_db_qid = -1;
+@@ -577,6 +688,21 @@
+ 			nvme_diag_db_post_csts =
+ 				readl(nvmeq->dev->bar + NVME_REG_CSTS);
+ 			atomic_set(&nvme_diag_db_done, 2);
++		} else if (diag_recov_trace && atomic_read(&pm9_trace_active)) {
++			u16 cap_slot = nvmeq->sq_tail ?
++				nvmeq->sq_tail - 1 : nvmeq->q_depth - 1;
++			const struct nvme_command *sqe =
++				nvmeq->sq_cmds + ((size_t)cap_slot << nvmeq->sqes);
++			u8 op = sqe->common.opcode;
++			u16 cid = le16_to_cpu(sqe->common.command_id);
++			u32 pre = nvmeq->dev->bar ? readl(nvmeq->dev->bar + NVME_REG_CSTS) : U32_MAX;
++			u32 post;
++
++			writel(nvmeq->sq_tail, nvmeq->q_db);
++			post = nvmeq->dev->bar ? readl(nvmeq->dev->bar + NVME_REG_CSTS) : U32_MAX;
++			pm9_trace_rec(PM9_EV_DB_WR, nvmeq->qid, cid, op,
++				      nvmeq->sq_tail, (post != U32_MAX && (post & NVME_CSTS_CFS)) ? 1 : 0,
++				      pre, post, 0, 0, 0, 0, 0);
+ 		} else {
+ 			writel(nvmeq->sq_tail, nvmeq->q_db);
+ 		}
+@@ -1065,7 +1191,7 @@
+ 			nlb = le16_to_cpu(cmnd->rw.length);
+ 		}
+ 		n = atomic_inc_return(&nvme_diag_submits);
+-		if (n <= 64) {
++		if (n <= 64 && !diag_quiet_submit) {
+ 			dma_addr_t sg0 = 0;
+ 			unsigned int sg0len = 0;
+ 			u32 pre_csts = dev->bar ? readl(dev->bar + NVME_REG_CSTS) : 0xdeadbeef;
+@@ -1159,6 +1285,14 @@
+ 	WRITE_ONCE(nvme_diag_last_cid, command_id);
+ 	WRITE_ONCE(nvme_diag_last_status, le16_to_cpu(READ_ONCE(cqe->status)));
+ 	WRITE_ONCE(nvme_diag_last_qid, nvmeq->qid);
++	if (diag_recov_trace && atomic_read(&pm9_trace_active)) {
++		u32 csts_now = nvmeq->dev->bar ?
++			readl(nvmeq->dev->bar + NVME_REG_CSTS) : U32_MAX;
++		u16 st_now = le16_to_cpu(READ_ONCE(cqe->status));
++		pm9_trace_rec(PM9_EV_CQE, nvmeq->qid, le16_to_cpu(command_id), 0,
++			      st_now, (csts_now != U32_MAX && (csts_now & NVME_CSTS_CFS)) ? 1 : 0,
++			      csts_now, 0, 0, 0, 0, 0, 0);
++	}
+ 
+ 	/*
+ 	 * AEN requests are special as they don't time out and can
+@@ -1306,6 +1440,96 @@
+ 	pm9_collect(p, &ep, false);
+ 	pm9_print(phase, "RP", ns, csts, &rp);
+ 	pm9_print(phase, "EP", ns, csts, &ep);
++}
++
++static void pm9_trace_sample(struct nvme_dev *dev, u32 ev, u32 csts)
++{
++	struct pci_dev *p = to_pci_dev(dev->dev);
++	struct pm9_snapshot rp, ep;
++
++	if (!diag_recov_trace || p->vendor != PCI_VENDOR_ID_SAMSUNG ||
++	    p->device != 0xa80b || pci_channel_offline(p))
++		return;
++	pm9_collect(pci_upstream_bridge(p), &rp, true);
++	pm9_collect(p, &ep, false);
++	pm9_trace_rec(ev, 0, 0, 0, 0,
++		      (csts != U32_MAX && (csts & NVME_CSTS_CFS)) ? 1 : 0,
++		      csts, 0, ep.ue, ep.ce, ep.cap, rp.rst, rp.src);
++	if (ep.ue != 0 && ep.ue != U32_MAX && !pm9_trace_hdr_ev) {
++		memcpy(pm9_trace_hdr, ep.hdr, sizeof(pm9_trace_hdr));
++		pm9_trace_hdr_ev = ev;
++		pm9_trace_hdr_ns = ktime_get_ns();
++		pm9_trace_hdr_dc = ep.dc;
++		pm9_trace_hdr_dc2 = ep.dc2;
++	}
++}
++
++static void pm9_clear_aer_rw1c(struct nvme_dev *dev)
++{
++	struct pci_dev *ep = to_pci_dev(dev->dev);
++	struct pci_dev *rp = pci_upstream_bridge(ep);
++	int a;
++	u32 v;
++	u16 w;
++
++	if (ep && !pci_channel_offline(ep)) {
++		a = pci_find_ext_capability(ep, PCI_EXT_CAP_ID_ERR);
++		if (a) {
++			if (pci_read_config_dword(ep, a + PCI_ERR_UNCOR_STATUS, &v) == PCIBIOS_SUCCESSFUL && v)
++				pci_write_config_dword(ep, a + PCI_ERR_UNCOR_STATUS, v);
++			if (pci_read_config_dword(ep, a + PCI_ERR_COR_STATUS, &v) == PCIBIOS_SUCCESSFUL && v)
++				pci_write_config_dword(ep, a + PCI_ERR_COR_STATUS, v);
++		}
++		if (ep->pcie_cap) {
++			if (pci_read_config_word(ep, ep->pcie_cap + PCI_EXP_DEVSTA, &w) == PCIBIOS_SUCCESSFUL && (w & 0x000f))
++				pci_write_config_word(ep, ep->pcie_cap + PCI_EXP_DEVSTA, w & 0x000f);
++		}
++	}
++	if (rp && !pci_channel_offline(rp)) {
++		a = pci_find_ext_capability(rp, PCI_EXT_CAP_ID_ERR);
++		if (a) {
++			if (pci_read_config_dword(rp, a + PCI_ERR_ROOT_STATUS, &v) == PCIBIOS_SUCCESSFUL && v)
++				pci_write_config_dword(rp, a + PCI_ERR_ROOT_STATUS, v);
++		}
++	}
++}
++
++static void pm9_trace_dump_fn(struct work_struct *work)
++{
++	struct nvme_dev *dev = READ_ONCE(pm9_trace_dev);
++	unsigned long irqflags;
++	unsigned int i, n;
++	u64 t0 = 0;
++
++	atomic_set(&pm9_trace_active, 0);
++	if (dev && dev->bar)
++		pm9_trace_sample(dev, PM9_EV_FINAL, readl(dev->bar + NVME_REG_CSTS));
++	if (atomic_cmpxchg(&pm9_trace_dumped, 0, 1) != 0)
++		return;
++	spin_lock_irqsave(&pm9_trace_lock, irqflags);
++	n = pm9_trace_count;
++	spin_unlock_irqrestore(&pm9_trace_lock, irqflags);
++	if (n)
++		t0 = pm9_trace_buf[0].ns;
++	pr_info("PM9TRACE BEGIN count=%u idle_ms=%u clear_aer=%d quiet_submit=%d\n",
++		n, diag_recov_idle_ms, diag_recov_clear_aer ? 1 : 0,
++		diag_quiet_submit ? 1 : 0);
++	for (i = 0; i < n; i++) {
++		const struct pm9_trace_ev *e = &pm9_trace_buf[i];
++		u64 dt_us = e->ns >= t0 ? (e->ns - t0) / 1000ULL : 0;
++		pr_info("PM9TRACE #%u dt_us=%llu ns=%llu ev=%s q=%u cid=0x%04x op=0x%02x val=0x%04x f=%u csts=0x%x csts2=0x%x ue=0x%x ce=0x%x cap=0x%x rst=0x%x src=0x%x\n",
++			i, dt_us, e->ns, pm9_trace_ev_name(e->ev),
++			e->qid, e->cid, e->op, e->val, e->flags,
++			e->csts, e->csts2, e->ep_ue, e->ep_ce,
++			e->ep_cap, e->rp_rst, e->rp_src);
++	}
++	if (pm9_trace_hdr_ev)
++		pr_info("PM9TRACE HDR ev=%s ns=%llu DC=%08x DC2=%08x HDR=%08x/%08x/%08x/%08x\n",
++			pm9_trace_ev_name(pm9_trace_hdr_ev), pm9_trace_hdr_ns,
++			pm9_trace_hdr_dc, pm9_trace_hdr_dc2,
++			pm9_trace_hdr[0], pm9_trace_hdr[1],
++			pm9_trace_hdr[2], pm9_trace_hdr[3]);
++	pr_info("PM9TRACE END\n");
+ }
+ 
+ static void nvme_diag_dump_queue(struct nvme_dev *dev, struct nvme_queue *q,
+@@ -3150,11 +3374,48 @@
+ 	 */
+ 	dev->ctrl.max_integrity_segments = 1;
+ 
+-	/* Reinitialization only. Baseline before Identify without clearing AER. */
+-	if (diag_pm9_aer && dev->bar && dev->ctrl.tagset)
+-		pm9_sample(dev, "reset-pre-id", readl(dev->bar + NVME_REG_CSTS));
++	/* Reinitialization only. Baseline before Identify. */
++	{
++		bool do_trace = diag_recov_trace && dev->bar && dev->ctrl.tagset &&
++				!atomic_cmpxchg(&pm9_trace_recov_seen, 0, 1);
++		if (do_trace) {
++			unsigned int idle_ms = min_t(unsigned int, diag_recov_idle_ms, 2000U);
++			unsigned int i;
++			u32 csts_prev, csts_cur;
++
++			WRITE_ONCE(pm9_trace_dev, dev);
++			pm9_trace_sample(dev, PM9_EV_RESET_PRE_ID,
++					 readl(dev->bar + NVME_REG_CSTS));
++			if (diag_recov_clear_aer) {
++				pm9_clear_aer_rw1c(dev);
++				pm9_trace_sample(dev, PM9_EV_RESET_POST_CLEAR,
++						 readl(dev->bar + NVME_REG_CSTS));
++			}
++			if (idle_ms) {
++				csts_prev = readl(dev->bar + NVME_REG_CSTS);
++				pm9_trace_rec(PM9_EV_IDLE_START, 0, 0, 0, idle_ms, 0,
++					      csts_prev, 0, 0, 0, 0, 0, 0);
++				for (i = 0; i < idle_ms; i++) {
++					usleep_range(950, 1050);
++					csts_cur = readl(dev->bar + NVME_REG_CSTS);
++					if (csts_cur != csts_prev) {
++						pm9_trace_sample(dev, PM9_EV_IDLE_CFS, csts_cur);
++						csts_prev = csts_cur;
++					}
++				}
++				pm9_trace_rec(PM9_EV_IDLE_END, 0, 0, 0, idle_ms, 0,
++					      readl(dev->bar + NVME_REG_CSTS), 0, 0, 0, 0, 0, 0);
++			}
++			atomic_set(&pm9_trace_active, 1);
++			schedule_delayed_work(&pm9_trace_dump_work, msecs_to_jiffies(500));
++		} else if (diag_pm9_aer && dev->bar && dev->ctrl.tagset && !diag_recov_trace) {
++			pm9_sample(dev, "reset-pre-id", readl(dev->bar + NVME_REG_CSTS));
++		}
++	}
+ 
+ 	result = nvme_init_ctrl_finish(&dev->ctrl);
++	if (diag_recov_trace && dev->bar && dev->ctrl.tagset && atomic_read(&pm9_trace_active))
++		pm9_trace_sample(dev, PM9_EV_POST_ID, readl(dev->bar + NVME_REG_CSTS));
+ 	if (result)
+ 		goto out;
+ 
+@@ -3176,7 +3437,9 @@
+ 				 "unable to allocate dma for dbbuf\n");
+ 	}
+ 
+-	if (diag_pm9_aer && dev->bar)
++	if (diag_recov_trace && dev->bar && atomic_read(&pm9_trace_active))
++		pm9_trace_sample(dev, PM9_EV_PRE_HMB, readl(dev->bar + NVME_REG_CSTS));
++	else if (diag_pm9_aer && dev->bar && !diag_recov_trace)
+ 		pm9_sample(dev, "pre-hmb", readl(dev->bar + NVME_REG_CSTS));
+ 	if (dev->ctrl.hmpre) {
+ 		result = nvme_setup_host_mem(dev);
+@@ -3188,7 +3451,9 @@
+ 	if (result)
+ 		goto out;
+ 
+-	if (diag_pm9_aer && dev->bar)
++	if (diag_recov_trace && dev->bar && atomic_read(&pm9_trace_active))
++		pm9_trace_sample(dev, PM9_EV_QUEUES_UP, readl(dev->bar + NVME_REG_CSTS));
++	else if (diag_pm9_aer && dev->bar && !diag_recov_trace)
+ 		pm9_sample(dev, "queues-up", readl(dev->bar + NVME_REG_CSTS));
+ 
+ 	/*

@@ -1,0 +1,16 @@
+diff --git a/device/softwinner/saturn/a527-radxa-a5e/BoardConfig.mk b/device/softwinner/saturn/a527-radxa-a5e/BoardConfig.mk
+index 0406cfa..a1a39ad 100644
+--- a/device/softwinner/saturn/a527-radxa-a5e/BoardConfig.mk
++++ b/device/softwinner/saturn/a527-radxa-a5e/BoardConfig.mk
+@@ -7,6 +7,11 @@ include $(PRODUCT_PLATFORM_PATH)/BoardConfig.mk
+ # androidboot.* should use bootconfig, others must use cmdline
+ BOARD_BOOTCONFIG += androidboot.selinux=permissive
+ BOARD_BOOTCONFIG += androidboot.dtbo_idx=0,1,2
++# Single source for the NVMe platform-device path used by Android's
++# /dev/block/by-name links.  Do NOT also add this key to env.cfg:
++# U-Boot copies androidboot.* cmdline keys into vendor_boot bootconfig,
++# and a redefined bootconfig key is rejected.
++BOARD_BOOTCONFIG += androidboot.boot_devices=soc@3000000/4800000.pcie
+ BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/etc/firmware
+ 
+ DISPLAY_HOTPLUG_SUPPORT := true

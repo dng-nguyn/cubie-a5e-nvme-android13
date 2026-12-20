@@ -1,0 +1,107 @@
+
+== Cubie A5E SPI NOR image validation ==
+      tool=validate_spi_image.py version=1.0 generated=2026-12-20T10:55:45Z
+      path=/mnt/c/Users/Admin/Documents/Codex/2026-12-18/r/outputs/a5e-spi-r2/r5/pack/cubie-a5e-spinor-candidate.img size=16777216 (16.000 MiB)
+      sha256=a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93
+[PASS] file size == 16.000 MiB: 16777216 bytes
+
+== boot0 ==
+      magic=b'eGON.BT0' jump=0xea0004de stored_checksum=0x6128f4af length=0xf000 (61440)
+      pub_head_size=0x30 ret_addr=0x44000 run_addr=0x44000
+[PASS] boot0 magic: b'eGON.BT0'
+[PASS] boot0 length non-zero: 61440
+[PASS] boot0 length <= 63,488: 61440 (limit 63488)
+[PASS] boot0 length 4-byte aligned: 61440
+[PASS] boot0 length within file: 61440 <= 16777216
+[PASS] boot0 does not overlap TOC1: end=0xf000 TOC1=0x10000
+[PASS] boot0 checksum: stored=0x6128f4af calculated=0x6128f4af
+
+== TOC1 boot_package ==
+      name='sunxi-package' magic=0x89119800 add_sum=0xf76540c8 items_nr=4 valid_len=0xe9400 (955392)
+      end=0x3b45494d header_size=0x40 item_size=0x170
+[PASS] TOC1 magic: 0x89119800 expected 0x89119800
+[PASS] TOC1 end magic: 0x3b45494d expected 0x3b45494d
+[PASS] TOC1 valid_len <= 966,656: 0xe9400 (limit 0xec000)
+[PASS] TOC1 valid_len fits in file: 0xf9400 <= 0x1000000
+[PASS] TOC1 does not reach the SPI GPT: end=0xf9400 GPT=0xfc000
+[PASS] TOC1 item count sane: 4
+[PASS] TOC1 item table fits valid_len: 0x600 <= 0xe9400
+[PASS] TOC1 add_sum: stored=0xf76540c8 calculated=0xf76540c8
+      #0 u-boot     off=0x800 len=0x80000 abs=[0x10800..0x90800) end=0x3b454949
+[PASS] item 0 name: 'u-boot'
+[PASS] item 0 end magic: 0x3b454949
+[PASS] item 0 1 KiB aligned: offset=0x800 align=0x400
+[PASS] item 0 after item table: offset=0x800 table_end=0x600
+[PASS] item 0 length non-zero: 524288
+[PASS] item 0 within valid_len: end=0x80800 valid_len=0xe9400
+[PASS] item 0 within file: end=0x90800 file=0x1000000
+      #1 monitor    off=0x80800 len=0x143b9 abs=[0x90800..0xa4bb9) end=0x3b454949
+[PASS] item 1 name: 'monitor'
+[PASS] item 1 end magic: 0x3b454949
+[PASS] item 1 1 KiB aligned: offset=0x80800 align=0x400
+[PASS] item 1 after item table: offset=0x80800 table_end=0x600
+[PASS] item 1 length non-zero: 82873
+[PASS] item 1 within valid_len: end=0x94bb9 valid_len=0xe9400
+[PASS] item 1 within file: end=0xa4bb9 file=0x1000000
+      #2 scp        off=0x94c00 len=0x2c004 abs=[0xa4c00..0xd0c04) end=0x3b454949
+[PASS] item 2 name: 'scp'
+[PASS] item 2 end magic: 0x3b454949
+[PASS] item 2 1 KiB aligned: offset=0x94c00 align=0x400
+[PASS] item 2 after item table: offset=0x94c00 table_end=0x600
+[PASS] item 2 length non-zero: 180228
+[PASS] item 2 within valid_len: end=0xc0c04 valid_len=0xe9400
+[PASS] item 2 within file: end=0xd0c04 file=0x1000000
+      #3 dtb        off=0xc1000 len=0x283e6 abs=[0xd1000..0xf93e6) end=0x3b454949
+[PASS] item 3 name: 'dtb'
+[PASS] item 3 end magic: 0x3b454949
+[PASS] item 3 1 KiB aligned: offset=0xc1000 align=0x400
+[PASS] item 3 after item table: offset=0xc1000 table_end=0x600
+[PASS] item 3 length non-zero: 164838
+[PASS] item 3 within valid_len: end=0xe93e6 valid_len=0xe9400
+[PASS] item 3 within file: end=0xf93e6 file=0x1000000
+[PASS] TOC1 item/table overlap: none
+
+== SPI GPT ==
+[PASS] MBR signature: 55aa
+[PASS] protective MBR starts at LBA 1: 1
+[PASS] protective MBR covers disk: 4294967295 sectors
+[PASS] GPT signature: b'EFI PART'
+[PASS] GPT header CRC32: stored=0xb95805cc calc=0xb95805cc
+[PASS] GPT my_lba == 1: 1
+[PASS] GPT entry array within disk: lba=2 entries=2
+[PASS] GPT first/last usable sane: 0x20..0x781f
+[PASS] GPT last_usable within flash: end=0x1000000 flash=0x1000000
+[PASS] GPT entry array CRC32: stored=0xa788cc2e
+[WARN] backup GPT present: absent (Allwinner SPI-NOR convention)
+[PASS] partition 'boot-resource' first <= last: 0x20..0x11f
+[PASS] partition 'boot-resource' after first_usable: 0x20
+[PASS] partition 'boot-resource' before last_usable: last=0x11f limit=0x781f
+[PASS] partition 'boot-resource' within flash: end=0x120000 flash=0x1000000
+[PASS] partition 'env' first <= last: 0x120..0x21f
+[PASS] partition 'env' after first_usable: 0x120
+[PASS] partition 'env' before last_usable: last=0x21f limit=0x781f
+[PASS] partition 'env' within flash: end=0x140000 flash=0x1000000
+[PASS] GPT partition overlap: none
+
+== U-Boot environment ==
+      range=0x120000..0x140000 (gpt:env) size=131072
+      stored_crc32=0xe2a032cd calculated_crc32=0xe2a032cd
+[PASS] env CRC32: stored=0xe2a032cd calculated=0xe2a032cd
+      entries=31 sample=['earlycon=uart8250,mmio32,0x02500000', 'initcall_debug=0', 'console=ttyAS0,115200', 'nand_root=/dev/nand0p4', 'mmc_root=/dev/mmcblk0p4', 'nor_root=/dev/nvme0n1']
+[PASS] env has entries: 31
+
+== Free ranges / overlaps ==
+[PASS] structural overlap: none
+      occupied ranges:
+        0x00000000..0x0000f000 boot0    60.000 KiB
+        0x00010000..0x000f9400 toc1     933.000 KiB
+        0x000fc000..0x000fc680 gpt      1.625 KiB
+        0x00100000..0x00120000 gpt:boot-resource 128.000 KiB
+        0x00120000..0x00140000 gpt:env  128.000 KiB
+      free ranges (4, total 14.779 MiB):
+        0x0000f000..0x00010000 4.000 KiB
+        0x000f9400..0x000fc000 11.000 KiB
+        0x000fc680..0x00100000 14.375 KiB
+        0x00140000..0x01000000 14.750 MiB
+
+OK (1 warning(s))

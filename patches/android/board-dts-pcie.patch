@@ -1,0 +1,107 @@
+diff --git a/device/softwinner/a527/configs/radxa_a5e/linux-5.15/board.dts b/device/softwinner/a527/configs/radxa_a5e/linux-5.15/board.dts
+index 08f43a2..19057b8 100644
+--- a/device/softwinner/a527/configs/radxa_a5e/linux-5.15/board.dts
++++ b/device/softwinner/a527/configs/radxa_a5e/linux-5.15/board.dts
+@@ -33,6 +33,16 @@
+ 		enable-active-high;
+ 	};
+ 
++	tmp_pcie_1v8: pcie-1v8 {
++		compatible = "regulator-fixed";
++		regulator-name = "pcie-1v8";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-enable-ramp-delay = <1000>;
++		regulator-always-on;
++		regulator-boot-on;
++	};
++
+ 	reg_usb1_vbus: usb1-vbus {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "usb1-vbus";
+@@ -43,13 +53,30 @@
+ 		enable-active-high;
+ 	};
+ 
+-	reg_mac340: mac340 {
++	/*
++	 * Cubie A5E M.2 mux: GMA340 OE is active-low (PB7 must be low),
++	 * PCIe select is active-high (PB6 high).  Do not model both as
++	 * active-high; that leaves the mux disabled and the SSD off the bus.
++	 */
++	gma340_oe: gma340-oe {
+ 		compatible = "regulator-fixed";
+-		regulator-name = "mac340";
+-		gpio = <&r_pio PB 6 GPIO_ACTIVE_HIGH>,
+-				<&r_pio PB 7 GPIO_ACTIVE_HIGH>;
++		regulator-name = "gma340-oe";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
+ 		regulator-always-on;
+ 		regulator-boot-on;
++		gpio = <&pio PB 7 GPIO_ACTIVE_LOW>;
++	};
++
++	gma340_pcie: gma340-pcie {
++		compatible = "regulator-fixed";
++		regulator-name = "gma340-pcie";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-always-on;
++		regulator-boot-on;
++		gpio = <&pio PB 6 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
+ 	};
+ 
+ 	standby_param: standby_param {
+@@ -988,20 +1015,25 @@
+ 	status = "okay";
+ };
+ 
++/*
++ * Option A: the combo PHY/GMA340 mux is routed to PCIe.  The Cubie A5E
++ * Radxa 5.15 DTS keeps usbc2/xhci2/u2phy disabled in USE_PCIE mode so they
++ * do not contend for the shared PHY/mux before the NVMe link trains.
++ */
+ &usbc2 {
+ 	device_type = "usbc2";
+ 	drvvbus-supply = <&reg_drivevbus>;
+ 	aw,vbus-shared-quirk;
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &xhci2 {
+ 	dr_mode = "host";
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &u2phy {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ /*
+@@ -1012,16 +1044,20 @@
+  */
+ 
+ &combophy {
+-	// resets = <&ccu RST_BUS_PCIE_USB3>;
++	resets = <&ccu RST_BUS_PCIE_USB3>;
+ 	phy_use_sel = <0>; /* 0:PCIE; 1:USB3 */
+ 	clk-freq-100M;
+ 	status = "okay";
+ };
+ 
+ &pcie {
++	/* 5.15 legacy RC driver keeps PERST# active-high (Cubie A5E). */
+ 	reset-gpios = <&pio PH 11 GPIO_ACTIVE_HIGH>;
+ 	wake-gpios = <&pio PH 12 GPIO_ACTIVE_HIGH>;
++	num-lanes = <1>;
++	max-link-speed = <2>; /* Gen2 x1; the A527 slot is wired Gen2 */
+ 	pcie3v3-supply = <&reg_3v3_pcie>;
++	pcie1v8-supply = <&tmp_pcie_1v8>;
+ 	clk-freq-100M;
+ 	status = "okay";
+ };

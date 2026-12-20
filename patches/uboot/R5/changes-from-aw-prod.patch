@@ -1,0 +1,104 @@
+--- a/drivers/block/blk_legacy.c
++++ b/drivers/block/blk_legacy.c
+@@ -206,6 +206,12 @@
+ 
+ struct blk_desc *blk_get_devnum_by_type(enum if_type if_type, int devnum)
+ {
++#ifdef CONFIG_AW_BLK
++	/* NVMe namespaces are DM children and have no legacy blk_driver. */
++	if (if_type == IF_TYPE_NVME)
++		return aw_blk_get_devnum_by_type(if_type, devnum);
++#endif
++
+ 	struct blk_driver *drv = blk_driver_lookup_type(if_type);
+ 	struct blk_desc *desc;
+ 
+--- a/drivers/nvme/nvme.c
++++ b/drivers/nvme/nvme.c
+@@ -702,7 +702,7 @@
+ 	return 0;
+ }
+ 
+-static ulong nvme_blk_rw(struct udevice *udev, lbaint_t blknr,
++static ulong nvme_blk_rw_aligned(struct udevice *udev, lbaint_t blknr,
+ 			 lbaint_t blkcnt, void *buffer, bool read)
+ {
+ 	struct nvme_ns *ns = dev_get_priv(udev);
+@@ -762,6 +762,47 @@
+ 	return (total_len - temp_len) >> desc->log2blksz;
+ }
+ 
++/* ARMv7 invalidation skips unaligned ranges. Keep partial cache lines
++ * out of DMA even when the caller passes a stack or heap buffer. */
++static ulong nvme_blk_rw(struct udevice *udev, lbaint_t blknr,
++                         lbaint_t blkcnt, void *buffer, bool read)
++{
++	struct blk_desc *desc = dev_get_uclass_platdata(udev);
++	ulong done = 0;
++	ulong chunk;
++	u8 *bounce;
++	u8 *buf = buffer;
++
++	if (!blkcnt || !desc->blksz || desc->blksz > 65536 ||
++	    !IS_ALIGNED(desc->blksz, ARCH_DMA_MINALIGN))
++		return 0;
++	if (IS_ALIGNED((ulong)buf, ARCH_DMA_MINALIGN))
++		return nvme_blk_rw_aligned(udev, blknr, blkcnt, buf, read);
++
++	chunk = min_t(ulong, blkcnt, 65536 / desc->blksz);
++	bounce = memalign(ARCH_DMA_MINALIGN, chunk * desc->blksz);
++	if (!bounce)
++		return 0;
++	while (done < blkcnt) {
++		ulong n = min_t(ulong, blkcnt - done, chunk);
++		ulong got;
++
++		if (!read)
++			memcpy(bounce, buf, n * desc->blksz);
++		got = nvme_blk_rw_aligned(udev, blknr + done, n, bounce, read);
++		if (!got || got > n)
++			break;
++		if (read)
++			memcpy(buf, bounce, got * desc->blksz);
++		done += got;
++		buf += got * desc->blksz;
++		if (got != n)
++			break;
++	}
++	free(bounce);
++	return done;
++}
++
+ static ulong nvme_blk_read(struct udevice *udev, lbaint_t blknr,
+ 			   lbaint_t blkcnt, void *buffer)
+ {
+--- a/board/sunxi/android/sunxi_avb.c
++++ b/board/sunxi/android/sunxi_avb.c
+@@ -189,6 +189,7 @@
+ 	memcpy(addr + vbmeta_size, addr_vbmeta_system, vbmeta_system_size);
+ 	memcpy(addr + vbmeta_size + vbmeta_system_size, addr_vbmeta_vendor,
+ 	       vbmeta_vendor_size);
++	printf("A5E: vbmeta SHA-256 start (%d bytes)\n", vbmeta_size + vbmeta_system_size + vbmeta_vendor_size);
+ 	sunxi_ss_open();
+ 	rbyte = sunxi_sha_calc(sha1_hash, 32, addr,
+ 			       vbmeta_size + vbmeta_system_size +
+@@ -205,7 +206,7 @@
+ 		sprintf(p, "%02x", sha1_hash[i]);
+ 		p += 2;
+ 	}
+-	pr_msg("vbmeta hash is %s\n", sha1);
++	printf("A5E: vbmeta SHA-256 %s\n", sha1);
+ 	ret = 1;
+ 
+ __ERROR_END:
+--- a/board/sunxi/android/sunxi_android_boot.c
++++ b/board/sunxi/android/sunxi_android_boot.c
+@@ -37,7 +37,7 @@
+ 	u8 addr[512]	= { 0 };
+ 	u8 addr_system[512] = { 0 };
+ 	u8 addr_vendor[512] = { 0 };
+-	char sha1_hash[64];
++	char sha1_hash[65]; /* 64 hex digits plus NUL */
+ 	int total_size = 0;
+ 	AvbVBMetaImageHeader *vbmeta_hdr;
+ 	AvbVBMetaImageHeader *vbmeta_hdr_system;

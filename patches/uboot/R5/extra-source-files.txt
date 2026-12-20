@@ -1,0 +1,8 @@
+board/sunxi/cubie_board.h
+configs/sun55iw3p1_android_nor_nvme_defconfig
+drivers/block/blk_sunxi.c
+drivers/pci/pcie-sunxi-plat.c
+drivers/pci/pcie-sunxi.h
+drivers/pci/pcie_sunxi_rc.c
+drivers/phy/allwinner/sunxi-inno-combophy.c
+drivers/sunxi_flash/nvme_blk.c

@@ -1,0 +1,17 @@
+warning: in the working copy of 'C:\Users\Admin\Documents\Codex\2026-12-18\r\outputs\a5e-spi-r2\r4\aw-prod.config', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'C:\Users\Admin\Documents\Codex\2026-12-18\r\outputs\a5e-spi-r2\r5\aw-prod.config', LF will be replaced by CRLF the next time Git touches it
+diff --git "a/C:\\Users\\Admin\\Documents\\Codex\\2026-12-18\\r\\outputs\\a5e-spi-r2\\r4\\aw-prod.config" "b/C:\\Users\\Admin\\Documents\\Codex\\2026-12-18\\r\\outputs\\a5e-spi-r2\\r5\\aw-prod.config"
+index 624a6a7..9d86bc9 100644
+--- "a/C:\\Users\\Admin\\Documents\\Codex\\2026-12-18\\r\\outputs\\a5e-spi-r2\\r4\\aw-prod.config"
++++ "b/C:\\Users\\Admin\\Documents\\Codex\\2026-12-18\\r\\outputs\\a5e-spi-r2\\r5\\aw-prod.config"
+@@ -415,8 +415,8 @@ CONFIG_SUNXI_NECESSARY_REPLACE_FDT=y
+ # CONFIG_SUNXI_HDCP_IN_SECURESTORAGE is not set
+ # CONFIG_SUNXI_CHECK_CUSTOMER_RESERVED_ID is not set
+ CONFIG_START_MODE_RTC_REG_INDEX=0x2
+-# CONFIG_SUNXI_COMP_NONE is not set
+-CONFIG_SUNXI_COMP_GZ=y
++CONFIG_SUNXI_COMP_NONE=y
++# CONFIG_SUNXI_COMP_GZ is not set
+ # CONFIG_SUNXI_COMP_DETECT is not set
+ CONFIG_SUNXI_NOT_BURN_ROTPK=y
+ # CONFIG_SUNXI_BURN_ROTPK_ON_SPRITE is not set

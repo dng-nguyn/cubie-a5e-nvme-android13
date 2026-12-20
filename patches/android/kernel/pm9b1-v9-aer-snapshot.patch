@@ -1,0 +1,136 @@
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -121,6 +121,13 @@
+ MODULE_PARM_DESC(diag_io_delay_ms, "diagnostic: ms to wait before first I/O command");
+ static atomic_t nvme_diag_hold_done = ATOMIC_INIT(0);
+ /* 0 = not captured, 1 = capturing, 2 = captured, 3 = printed */
++/* PM9B1 diagnostic only. Opt in on the instrumented single-drive image. */
++static bool diag_pm9_aer;
++module_param(diag_pm9_aer, bool, 0444);
++MODULE_PARM_DESC(diag_pm9_aer, "Read PM9B1 and upstream PCIe error registers");
++static atomic_t pm9_first_cfs = ATOMIC_INIT(0);
++static atomic_t pm9_first_io_sample = ATOMIC_INIT(0);
++
+ static atomic_t nvme_diag_db_done = ATOMIC_INIT(0);
+ static int nvme_diag_db_qid = -1;
+ static u32 nvme_diag_db_tail;
+@@ -1220,6 +1227,82 @@
+ 	return found;
+ }
+ 
++/* Snapshot both functions before the first printk. No W1C writes.
++ * U32_MAX marks unavailable, failed or all-ones reads. PCI_STATUS occupies
++ * the high word of CS. DevSta occupies the high word of DC.
++ */
++struct pm9_snapshot {
++	u32 cs, dc, lc, ue, um, sev, ce, cm, cap, hdr[4], rcmd, rst, src;
++	int aer;
++};
++
++static u32 pm9_cfg(struct pci_dev *p, int where)
++{
++	u32 v;
++
++	if (pci_read_config_dword(p, where, &v) != PCIBIOS_SUCCESSFUL)
++		return U32_MAX;
++	return v;
++}
++
++static void pm9_collect(struct pci_dev *p, struct pm9_snapshot *s, bool root)
++{
++	int a, i;
++
++	memset(s, 0xff, sizeof(*s));
++	if (!p || pci_channel_offline(p))
++		return;
++	s->cs = pm9_cfg(p, PCI_COMMAND);
++	if (s->cs == U32_MAX)
++		return;
++	if (p->pcie_cap) {
++		s->dc = pm9_cfg(p, p->pcie_cap + PCI_EXP_DEVCTL);
++		s->lc = pm9_cfg(p, p->pcie_cap + PCI_EXP_LNKCTL);
++	}
++	s->aer = a = pci_find_ext_capability(p, PCI_EXT_CAP_ID_ERR);
++	if (!a)
++		return;
++	if (root) {
++		s->rst = pm9_cfg(p, a + PCI_ERR_ROOT_STATUS);
++		s->src = pm9_cfg(p, a + PCI_ERR_ROOT_ERR_SRC);
++		s->rcmd = pm9_cfg(p, a + PCI_ERR_ROOT_COMMAND);
++	}
++	s->ue = pm9_cfg(p, a + PCI_ERR_UNCOR_STATUS);
++	s->ce = pm9_cfg(p, a + PCI_ERR_COR_STATUS);
++	s->cap = pm9_cfg(p, a + PCI_ERR_CAP);
++	for (i = 0; i < 4; ++i)
++		s->hdr[i] = pm9_cfg(p, a + PCI_ERR_HEADER_LOG + i * 4);
++	s->um = pm9_cfg(p, a + PCI_ERR_UNCOR_MASK);
++	s->sev = pm9_cfg(p, a + PCI_ERR_UNCOR_SEVER);
++	s->cm = pm9_cfg(p, a + PCI_ERR_COR_MASK);
++}
++
++static void pm9_print(const char *phase, const char *who, u64 ns, u32 csts,
++		      const struct pm9_snapshot *s)
++{
++	pr_info("PM9AER %s %s ns=%llu csts=%08x CS=%08x DC=%08x LC=%08x aer=%x UE=%08x UM=%08x SEV=%08x CE=%08x CM=%08x CAP=%08x HDR=%08x/%08x/%08x/%08x RCMD=%08x RST=%08x SRC=%08x\n",
++		phase, who, ns, csts, s->cs, s->dc, s->lc, s->aer, s->ue,
++		s->um, s->sev, s->ce, s->cm, s->cap, s->hdr[0], s->hdr[1],
++		s->hdr[2], s->hdr[3], s->rcmd, s->rst, s->src);
++}
++
++static void pm9_sample(struct nvme_dev *dev, const char *phase, u32 csts)
++{
++	struct pci_dev *p = to_pci_dev(dev->dev);
++	struct pm9_snapshot rp, ep;
++	u64 ns;
++
++	if (!diag_pm9_aer || p->vendor != PCI_VENDOR_ID_SAMSUNG ||
++	    p->device != 0xa80b || csts == U32_MAX ||
++	    pci_channel_offline(p))
++		return;
++	ns = ktime_get_ns();
++	pm9_collect(pci_upstream_bridge(p), &rp, true);
++	pm9_collect(p, &ep, false);
++	pm9_print(phase, "RP", ns, csts, &rp);
++	pm9_print(phase, "EP", ns, csts, &ep);
++}
++
+ static void nvme_diag_dump_queue(struct nvme_dev *dev, struct nvme_queue *q,
+ 				 const char *tag, struct request *req, bool probe_ep)
+ {
+@@ -1240,6 +1323,17 @@
+ 	if (dev->bar) {
+ 		csts = readl(dev->bar + NVME_REG_CSTS);
+ 		cc = readl(dev->bar + NVME_REG_CC);
++	}
++	if (diag_pm9_aer && dev->bar && csts != U32_MAX &&
++	    pdev->vendor == PCI_VENDOR_ID_SAMSUNG && pdev->device == 0xa80b) {
++		if (probe_ep)
++			pm9_sample(dev, "timeout", csts);
++		else if (csts & NVME_CSTS_CFS) {
++			if (!atomic_cmpxchg(&pm9_first_cfs, 0, 1))
++				pm9_sample(dev, "first-cfs-tick", csts);
++		} else if (atomic_read(&nvme_diag_db_done) >= 2 &&
++			   !atomic_cmpxchg(&pm9_first_io_sample, 0, 1))
++			pm9_sample(dev, "post-db-tick", csts);
+ 	}
+ 	if (root) {
+ 		if (root->pcie_cap) {
+@@ -3073,6 +3167,8 @@
+ 				 "unable to allocate dma for dbbuf\n");
+ 	}
+ 
++	if (diag_pm9_aer && dev->bar)
++		pm9_sample(dev, "pre-hmb", readl(dev->bar + NVME_REG_CSTS));
+ 	if (dev->ctrl.hmpre) {
+ 		result = nvme_setup_host_mem(dev);
+ 		if (result < 0)
+@@ -3082,6 +3178,9 @@
+ 	result = nvme_setup_io_queues(dev);
+ 	if (result)
+ 		goto out;
++
++	if (diag_pm9_aer && dev->bar)
++		pm9_sample(dev, "queues-up", readl(dev->bar + NVME_REG_CSTS));
+ 
+ 	/*
+ 	 * Keep the controller around but remove all namespaces if we don't have

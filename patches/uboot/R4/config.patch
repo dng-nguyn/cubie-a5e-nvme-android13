@@ -1,0 +1,46 @@
+--- a/.config
++++ b/.config
+@@ -531,9 +531,8 @@
+ # CONFIG_CMD_FPGAD is not set
+ # CONFIG_CMD_FUSE is not set
+ # CONFIG_CMD_GPIO is not set
+-CONFIG_CMD_GPT=y
++# CONFIG_CMD_GPT is not set
+ CONFIG_RANDOM_UUID=y
+-# CONFIG_CMD_GPT_RENAME is not set
+ # CONFIG_CMD_IDE is not set
+ # CONFIG_CMD_IO is not set
+ # CONFIG_CMD_IOTRACE is not set
+@@ -1079,7 +1078,7 @@
+ # CONFIG_MXS_SPI is not set
+ # CONFIG_OMAP3_SPI is not set
+ CONFIG_SUNXI_SPI=y
+-CONFIG_SUNXI_SPIF=y
++# CONFIG_SUNXI_SPIF is not set
+ CONFIG_SPI_USE_DMA=y
+ 
+ #
+@@ -1224,11 +1223,12 @@
+ # CONFIG_SUNXI_CE_06 is not set
+ # CONFIG_SUNXI_CE_10 is not set
+ # CONFIG_SUNXI_CE_20 is not set
+-CONFIG_SUNXI_CE_21=y
++# CONFIG_SUNXI_CE_21 is not set
+ # CONFIG_SUNXI_CE_23 is not set
+-# CONFIG_SUNXI_CE_30 is not set
++CONFIG_SUNXI_CE_30=y
+ CONFIG_SUNXI_SHA_CAL_PADDING=0
+ # CONFIG_SUNXI_RSA_SOFTWARE is not set
++# CONFIG_SUNXI_HASH_SOFTWARE is not set
+ # CONFIG_SUNXI_PHY_KEY is not set
+ # CONFIG_SUNXI_IR is not set
+ # CONFIG_SUNXI_FAN is not set
+@@ -1300,7 +1300,7 @@
+ # Hashing Support
+ #
+ # CONFIG_SHA1 is not set
+-# CONFIG_SHA256 is not set
++CONFIG_SHA256=y
+ # CONFIG_SHA_HW_ACCEL is not set
+ 
+ #

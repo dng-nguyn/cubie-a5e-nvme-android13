@@ -1,0 +1,254 @@
+--- a/include/blk.h
++++ b/include/blk.h
+@@ -101,6 +101,7 @@
+ 				       lbaint_t start,
+ 				       lbaint_t blkcnt,
+ 				       const void *buffer);
++	int		(*block_flush)(struct blk_desc *block_dev);
+ 	unsigned long	(*block_erase)(struct blk_desc *block_dev,
+ 				       lbaint_t start,
+ 				       lbaint_t blkcnt);
+@@ -266,6 +267,13 @@
+ 			       lbaint_t blkcnt, const void *buffer);
+ 
+ 	/**
++	 * flush() - flush cached writes to non-volatile media
++	 *
++	 * Optional.  Return 0 if there is no volatile write cache.
++	 */
++	int (*flush)(struct udevice *dev);
++
++	/**
+ 	 * erase() - erase a section of a block device
+ 	 *
+ 	 * @dev:	Device to (partially) erase
+@@ -478,6 +486,13 @@
+ 			       lbaint_t blkcnt, const void *buffer);
+ 
+ 	/**
++	 * flush() - flush cached writes to non-volatile media
++	 *
++	 * Optional.  Return 0 if there is no volatile write cache.
++	 */
++	int (*flush)(struct udevice *dev);
++
++	/**
+ 	 * erase() - erase a section of a block device
+ 	 *
+ 	 * @dev:	Device to (partially) erase
+@@ -523,6 +538,7 @@
+ 			 lbaint_t blkcnt, const void *buffer);
+ unsigned long aw_blk_derase(struct blk_desc *block_dev, lbaint_t start,
+ 			 lbaint_t blkcnt);
++int aw_blk_dflush(struct blk_desc *block_dev);
+ 
+ /**
+  * blk_find_device() - Find a block device
+@@ -733,6 +749,24 @@
+ 	return block_dev->block_erase(block_dev, start, blkcnt);
+ }
+ 
++/*
++ * Flush cached writes.  The legacy sunxi_flash descriptor routes this to the
++ * active backend (SPI NOR or NVMe); the NVMe DM descriptor uses the NVMe
++ * driver flush implementation.
++ */
++static inline int blk_dflush(struct blk_desc *block_dev)
++{
++	if (!block_dev)
++		return 0;
++#ifdef CONFIG_AW_BLK
++	if (block_dev->if_type == IF_TYPE_NVME)
++		return aw_blk_dflush(block_dev);
++#endif
++	if (block_dev->block_flush)
++		return block_dev->block_flush(block_dev);
++	return 0;
++}
++
+ /**
+  * struct blk_driver - Driver for block interface types
+  *
+--- a/drivers/block/blk_sunxi.c
++++ b/drivers/block/blk_sunxi.c
+@@ -435,6 +435,17 @@
+ 	return ops->write(dev, start, blkcnt, buffer);
+ }
+ 
++int aw_blk_dflush(struct blk_desc *block_dev)
++{
++	struct udevice *dev = block_dev->bdev;
++	const struct blk_ops *ops = blk_get_ops(dev);
++
++	if (!ops || !ops->flush)
++		return 0;
++
++	return ops->flush(dev);
++}
++
+ unsigned long aw_blk_derase(struct blk_desc *block_dev, lbaint_t start,
+ 			 lbaint_t blkcnt)
+ {
+--- a/drivers/nvme/nvme.c
++++ b/drivers/nvme/nvme.c
+@@ -774,9 +774,32 @@
+ 	return nvme_blk_rw(udev, blknr, blkcnt, (void *)buffer, false);
+ }
+ 
++/*
++ * NVMe write cache is volatile when Identify Controller VWC bit 0 is set.
++ * Issue the NVM Flush command on the namespace so A/B metadata and other
++ * critical writes are durable before reset or Linux handoff.
++ */
++static int nvme_blk_flush(struct udevice *udev)
++{
++	struct nvme_ns *ns = dev_get_priv(udev);
++	struct nvme_dev *dev = ns->dev;
++	struct nvme_command c;
++
++	if (!(dev->vwc & NVME_CTRL_VWC_PRESENT))
++		return 0;
++
++	memset(&c, 0, sizeof(c));
++	c.common.opcode = nvme_cmd_flush;
++	c.common.nsid = cpu_to_le32(ns->ns_id);
++
++	return nvme_submit_sync_cmd(dev->queues[NVME_IO_Q], &c, NULL,
++				    IO_TIMEOUT);
++}
++
+ static const struct blk_ops nvme_blk_ops = {
+ 	.read	= nvme_blk_read,
+ 	.write	= nvme_blk_write,
++	.flush	= nvme_blk_flush,
+ };
+ 
+ U_BOOT_DRIVER(nvme_blk) = {
+--- a/drivers/sunxi_flash/nvme_blk.c
++++ b/drivers/sunxi_flash/nvme_blk.c
+@@ -15,6 +15,7 @@
+ #include <nvme.h>
+ #include <pci.h>
+ #include <init.h>
++#include <malloc.h>
+ #include <sunxi_flash.h>
+ #include "flash_interface.h"
+ 
+@@ -116,9 +117,21 @@
+ 
+ static int sunxi_flash_nvme_flush(void)
+ {
+-	return 0;
++	if (!nvme_desc)
++		return -ENODEV;
++
++	return blk_dflush(nvme_desc);
+ }
+ 
++/*
++ * There is no NVMe "erase" operation.  Keep full-device erase disabled: it
++ * would destroy the GPT and all Android data.  Bounded erase_area() is
++ * implemented as a deterministic zero-fill followed by Flush, matching the
++ * post-erase state expected by fastboot/sprite partition erase on block
++ * storage.  This is slower than SSD TRIM/DSM but does not depend on the
++ * namespace advertising thin provisioning or on deallocated reads returning
++ * zeros.
++ */
+ static int sunxi_flash_nvme_erase(int erase, void *mbr_buffer)
+ {
+ 	(void)erase;
+@@ -133,14 +146,42 @@
+ 
+ static int sunxi_flash_nvme_erase_area(uint start_block, uint nblock)
+ {
+-	(void)start_block;
+-	(void)nblock;
+-	return 0;
++	const uint chunk_blocks = 128; /* 64 KiB */
++	void *zero;
++	int ret = 0;
++
++	if (!nvme_desc)
++		return -ENODEV;
++	if (!nblock)
++		return 0;
++
++	zero = memalign(ARCH_DMA_MINALIGN, chunk_blocks * 512);
++	if (!zero)
++		return -ENOMEM;
++	memset(zero, 0, chunk_blocks * 512);
++
++	while (nblock) {
++		uint n = nblock > chunk_blocks ? chunk_blocks : nblock;
++
++		if (blk_dwrite(nvme_desc, (lbaint_t)start_block,
++			       (lbaint_t)n, zero) != n) {
++			ret = -EIO;
++			break;
++		}
++		start_block += n;
++		nblock -= n;
++	}
++
++	free(zero);
++	if (!ret)
++		ret = sunxi_flash_nvme_flush();
++
++	return ret;
+ }
+ 
+ static int sunxi_flash_nvme_write_end(void)
+ {
+-	return 0;
++	return sunxi_flash_nvme_flush();
+ }
+ 
+ /*
+--- a/drivers/sunxi_flash/sunxi_flash.c
++++ b/drivers/sunxi_flash/sunxi_flash.c
+@@ -982,6 +982,12 @@
+ 		return sunxi_flash_write((uint)start, (uint)blkcnt, (void *)buffer);
+ }
+ 
++static int sunxi_block_flush(struct blk_desc *block_dev)
++{
++	(void)block_dev;
++	return sunxi_flash_flush();
++}
++
+ static int sunxi_flash_init_blk(void)
+ {
+ 	debug("sunxi flash init uboot\n");
+@@ -997,6 +1003,7 @@
+ 	sunxi_flash_blk_dev.removable   = 0;
+ 	sunxi_flash_blk_dev.block_read  = sunxi_block_read;
+ 	sunxi_flash_blk_dev.block_write = sunxi_block_write;
++	sunxi_flash_blk_dev.block_flush = sunxi_block_flush;
+ 
+ 	/* Setup the universal parts of the block interface just once */
+ 
+--- a/common/android_ab.c
++++ b/common/android_ab.c
+@@ -149,6 +149,12 @@
+ 		return -EIO;
+ 	}
+ 
++	/* A/B metadata must survive a reset before Linux can read it. */
++	if (blk_dflush(dev_desc)) {
++		pr_err("ANDROID: Could not flush the misc partition\n");
++		return -EIO;
++	}
++
+ 	return 0;
+ }
+ 
+--- a/board/sunxi/board_helper.c
++++ b/board/sunxi/board_helper.c
+@@ -348,6 +348,7 @@
+ 		memset(misc_args, 0x0, 2048);
+ 	}
+ 	sunxi_flash_write(misc_offset, 2048 / 512, misc_args);
++	sunxi_flash_flush();
+ 	return 0;
+ }
+ 

@@ -1,0 +1,119 @@
+{
+  "generated": "2026-12-20T10:55:45Z",
+  "reference": {
+    "path": "/mnt/c/Users/Admin/Documents/Codex/2026-12-18/r/outputs/a5e-spi-r2/r4/pack/cubie-a5e-spinor-candidate.img",
+    "size": 16777216,
+    "sha256": "533eee13fd568ffef44cfe819584ca7b7123c53be7af3c017c73ba1338d669d1"
+  },
+  "layout": {
+    "boot0": {
+      "offset": 0,
+      "length_field": 61440,
+      "check_sum": "0x6128f4af"
+    },
+    "boot_param": {
+      "offset": 63488,
+      "length": 2048
+    },
+    "toc1": {
+      "offset": 65536,
+      "valid_len": 955392,
+      "add_sum": "0xf76540c8",
+      "end": 1020902,
+      "max": 966656,
+      "headroom": 11264,
+      "items": [
+        {
+          "name": "u-boot",
+          "data_offset": 2048,
+          "data_len": 524288,
+          "abs_offset": 67584,
+          "sha256": "9b0135dc7d2bd5254ecaaf81363e8e69a3dce715923d2c1c143f0905b8507c0b"
+        },
+        {
+          "name": "monitor",
+          "data_offset": 526336,
+          "data_len": 82873,
+          "abs_offset": 591872,
+          "sha256": "66b1a8ed2dc6edf3689b2f592a01a9ef91c79c423441d2ed678d1621d1a0d15f"
+        },
+        {
+          "name": "scp",
+          "data_offset": 609280,
+          "data_len": 180228,
+          "abs_offset": 674816,
+          "sha256": "bc9ed95ce594e1f5deebcb2a77bb7f08b02cfc864a5d3540709cee05b2e56e63"
+        },
+        {
+          "name": "dtb",
+          "data_offset": 790528,
+          "data_len": 164838,
+          "abs_offset": 856064,
+          "sha256": "ea291700a9da07f5821a582d90a406997de9fcf1ec53cbf0504415355fd29656"
+        }
+      ]
+    },
+    "gpt": {
+      "offset": 1032192,
+      "length": 16384,
+      "entries": 5,
+      "entry_size": 128,
+      "entries_crc32": "0xa788cc2e",
+      "header_crc32": "0xb95805cc"
+    },
+    "env": {
+      "offset": 1179648,
+      "length": 131072,
+      "crc32": "0xe2a032cd"
+    },
+    "free": [
+      {
+        "start": 1020928,
+        "end": 1032192,
+        "bytes": 11264
+      },
+      {
+        "start": 1048576,
+        "end": 1179648,
+        "bytes": 131072
+      },
+      {
+        "start": 1310720,
+        "end": 16777216,
+        "bytes": 15466496
+      }
+    ],
+    "free_total": 15608832
+  },
+  "production_uboot": {
+    "raw_size": 522783,
+    "raw_sha256": "490db1141e1ebeb43bb837748c41bdffb2e22c739d38f0766374998bfeb2f037",
+    "item_len": 524288,
+    "item_sha256": "9b0135dc7d2bd5254ecaaf81363e8e69a3dce715923d2c1c143f0905b8507c0b",
+    "check_sum": "0x32c3f663",
+    "dtb_offset": 482420,
+    "fits_original_507904_allocation": false
+  },
+  "image": {
+    "path": "cubie-a5e-spinor-candidate.img",
+    "size": 16777216,
+    "sha256": "a9811f1458a3cce42e392654ae86766a21e9148ed82f518e9b0b5ec0d245bd93"
+  },
+  "artifacts": [
+    "boot0-padded.bin",
+    "boot0.bin",
+    "cubie-a5e-spinor-candidate.img",
+    "env.bin",
+    "gpt.bin",
+    "toc1.bin",
+    "u-boot-item.bin",
+    "u-boot-raw.bin"
+  ],
+  "notes": [
+    "No OP-TEE item is present; monitor is the original BL31-only image.",
+    "No Android boot.img/rootfs is included; 0x140000..0x1000000 is erased.",
+    "TOC1 was re-laid out because the patched U-Boot is larger than the reference 0x7c000 item.",
+    "env is byte-identical to the reference and still needs an Android/NVMe env rewrite before hardware boot.",
+    "GPT retains only boot-resource + env entries; the reference stale boot/rootfs/UDISK entries were removed."
+  ]
+}

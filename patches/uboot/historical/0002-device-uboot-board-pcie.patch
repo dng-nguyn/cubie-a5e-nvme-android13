@@ -1,0 +1,17 @@
+diff --git a/configs/radxa_a5e/uboot-board.dts b/configs/radxa_a5e/uboot-board.dts
+index 786bddd..3d2c105 100644
+--- a/configs/radxa_a5e/uboot-board.dts
++++ b/configs/radxa_a5e/uboot-board.dts
+@@ -1240,3 +1240,12 @@ pull up or pull down(default 0), driver level(default 1), data>
+ 	pmu0 = &pmu0;
+ 
+ };
++
++/* Cubie A5E: PCIe + INNO combo PHY (U-Boot) */
++&pcie {
++	status = "okay";
++};
++
++&combophy {
++	status = "okay";
++};

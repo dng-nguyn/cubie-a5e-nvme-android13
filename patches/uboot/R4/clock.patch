@@ -1,0 +1,11 @@
+--- a/uboot-board.dts
++++ b/uboot-board.dts
+@@ -992,7 +992,7 @@
+ };
+ 
+ &spi0 {
+-	clock-frequency = <100000000>;
++	clock-frequency = <50000000>;
+ 	pinctrl-0 = <&spi0_pins_a &spi0_pins_b>;
+ 	pinctrl-1 = <&spi0_pins_c>;
+ 	pinctrl-names = "default", "sleep";

@@ -1,0 +1,4 @@
+dcc007598f037ed4501a5c23976aaf44f144322347ef40629c49a4179633d894  /mnt/c/Users/Admin/Desktop/Cubie-A5E-NVMe/patches/android/option-a-v2/stockabi-nvme-diag/init.c
+80d30faa0b29ca567eb612d2e2d3d188f592354a43070a567952ef568d29f5b7  /mnt/c/Users/Admin/Desktop/Cubie-A5E-NVMe/patches/android/option-a-v2/stockabi-nvme-diag/init.aarch64
+2a7dec5686021778a68830991698cb5d36ce29486adc46031676c59b3643775a  /mnt/c/Users/Admin/Desktop/Cubie-A5E-NVMe/patches/android/option-a-v2/stockabi-nvme-diag/initramfs-diag.cpio.gz
+f9c76386474ffcfdbf05eac6914b4c8145c3ce27328ec812c73cc079aaf80dc0  /mnt/c/Users/Admin/Desktop/Cubie-A5E-NVMe/patches/android/option-a-v2/stockabi-nvme-diag/init_boot_b-stockabi-diag.img
