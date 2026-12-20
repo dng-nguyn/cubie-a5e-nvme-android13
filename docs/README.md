@@ -11,7 +11,8 @@ Welcome to the documentation for **Radxa Cubie A5E (`sun55iw3p1` / Allwinner A52
 | If you want to… | Start here |
 |---|---|
 | Understand the boot chain, memory map, and key fixes | [`guides/architecture.md`](guides/architecture.md) |
-| Flash the R5 SPI NOR image and NVMe slot-A partitions | [`guides/flashing-and-installation.md`](guides/flashing-and-installation.md) |
+| Flash the R6 SPI NOR image and NVMe slot-A partitions | [`guides/flashing-and-installation.md`](guides/flashing-and-installation.md) |
+| Work with the clean compressed 128 GB sparse NVMe image (`.simg.gz`) | [`guides/clean-nvme-image.md`](guides/clean-nvme-image.md) |
 | Rebuild U-Boot, SPI image, wrapper, DTB, or `vbmeta_a` from source | [`guides/building-from-source.md`](guides/building-from-source.md) |
 | Verify an SD-free boot, troubleshoot errors, or recover | [`guides/verification-and-recovery.md`](guides/verification-and-recovery.md) |
 | Port these changes to newer Android or Linux kernel versions | [`guides/porting-to-newer-android.md`](guides/porting-to-newer-android.md) |
@@ -29,6 +30,7 @@ Actionable, current documentation for users, builders, and porters.
 - [`guides/README.md`](guides/README.md) — Guide index and recommended reading order
 - [`guides/architecture.md`](guides/architecture.md) — Boot chain, SPI NOR/NVMe layouts, R1–R5 fixes, and verified vs open status
 - [`guides/flashing-and-installation.md`](guides/flashing-and-installation.md) — Step-by-step installation, safety guardrails, and SPI NOR flashing
+- [`guides/clean-nvme-image.md`](guides/clean-nvme-image.md) — Downloading, restoring, flashing, resizing, inspecting, and repacking `android13-nvme-128g-r6-clean.simg.gz`
 - [`guides/building-from-source.md`](guides/building-from-source.md) — Rebuilding U-Boot R5, packing/validating SPI images, Android boot images, and `a5e_mtd_tool`
 - [`guides/verification-and-recovery.md`](guides/verification-and-recovery.md) — Cold/warm boot verification, runtime checks, troubleshooting table, and recovery
 - [`guides/porting-to-newer-android.md`](guides/porting-to-newer-android.md) — What carries over, simplifies, or requires porting on newer kernels/Android

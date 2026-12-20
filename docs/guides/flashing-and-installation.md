@@ -96,7 +96,8 @@ $env:CUBIE_ADB_TARGET = '192.168.1.209:5555'
      ```bash
      gzip -dc android13-nvme-128g-r6-clean.simg.gz | simg2img - /dev/nvme0n1
      ```
-4. Proceed to Step 4 to flash `cubie-a5e-spinor-r6.img` to SPI NOR.
+4. For full sparse-image details (NTFS sparse requirements, `simg2img` stdin fallback, SSD capacity/resizing, loopback inspection, repacking, and troubleshooting), see [`clean-nvme-image.md`](clean-nvme-image.md).
+5. Proceed to Step 4 to flash `cubie-a5e-spinor-r6.img` to SPI NOR.
 
 ### Option B — Existing Android 13 SSD (5 slot-A partitions)
 

@@ -40,3 +40,4 @@ Logical uncompressed sizes (not uploaded individually):
   gzip -dc android13-nvme-128g-r6-clean.simg.gz | simg2img - /dev/nvme0n1
   ```
 - Next, flash `cubie-a5e-spinor-r6.img` to SPI NOR `/dev/mtd0` — see [`../../docs/guides/flashing-and-installation.md`](../../docs/guides/flashing-and-installation.md).
+- For the complete guide (NTFS sparse, `simg2img` fallback, SSD sizing, loopback inspection, repacking, and troubleshooting), see [`../../docs/guides/clean-nvme-image.md`](../../docs/guides/clean-nvme-image.md).

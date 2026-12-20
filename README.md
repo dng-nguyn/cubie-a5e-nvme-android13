@@ -16,6 +16,7 @@ Start at the **[Documentation Hub](docs/README.md)**, or jump straight to what y
 |---|---|
 | [`docs/guides/architecture.md`](docs/guides/architecture.md) | Boot chain, SPI NOR & NVMe layouts, R1–R6 fixes, and verified vs open status |
 | [`docs/guides/flashing-and-installation.md`](docs/guides/flashing-and-installation.md) | Fresh SSD full-image restore, 5-partition update, safety guardrails, and SPI NOR flashing |
+| [`docs/guides/clean-nvme-image.md`](docs/guides/clean-nvme-image.md) | Working with `android13-nvme-128g-r6-clean.simg.gz` (verify, restore, flash, resize, inspect, repack) |
 | [`docs/guides/verification-and-recovery.md`](docs/guides/verification-and-recovery.md) | Cold/warm boot checks, troubleshooting table, and microSD recovery |
 | [`docs/guides/building-from-source.md`](docs/guides/building-from-source.md) | Rebuilding U-Boot R5/R6, SPI image, `preinit_waitdrive`, clean NVMe image, `vbmeta_a`, and `a5e_mtd_tool` |
 | [`docs/guides/porting-to-newer-android.md`](docs/guides/porting-to-newer-android.md) | What carries over, simplifies, or requires porting on newer kernels/Android |
@@ -49,6 +50,7 @@ Verified logs: [`release/logs/uart-sd-free-warmreboot-r6f-adbwifi-20261220.txt`]
 2. Restore/flash to the 128 GB NVMe SSD (erases the whole SSD; Android formats `metadata`/`userdata` on first boot):
    - Windows: `python scripts\restore_sparse_image.py android13-nvme-128g-r6-clean.simg.gz disk.raw`, then write `disk.raw` with Etcher / Win32DiskImager / `dd`.
    - Linux: `gzip -dc android13-nvme-128g-r6-clean.simg.gz | simg2img - /dev/nvme0n1`.
+   - Full guide (NTFS sparse, `simg2img` fallback, SSD sizing, loopback inspection, repacking): [`docs/guides/clean-nvme-image.md`](docs/guides/clean-nvme-image.md).
 3. Flash `release/spi/cubie-a5e-spinor-r6.img` (`a9811f14…`) to SPI NOR `/dev/mtd0` via the microSD slot-B flasher flow — see [`docs/guides/flashing-and-installation.md`](docs/guides/flashing-and-installation.md#step-5-flash-cubie-a5e-spinor-r6img-to-devmtd0).
 4. Power off, remove the microSD card, power on, and verify using [`docs/guides/verification-and-recovery.md`](docs/guides/verification-and-recovery.md).
 
